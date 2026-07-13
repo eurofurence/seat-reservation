@@ -195,55 +195,6 @@ class BookingCodeIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function booking_code_generation_stress_test()
-    {
-        $codes = [];
-        $users = User::factory()->count(50)->create(['is_admin' => false]);
-
-        // Create room structure
-        $room = Room::factory()->create();
-        $block = Block::factory()->create(['room_id' => $room->id]);
-        $row = Row::factory()->create(['block_id' => $block->id]);
-        $seats = Seat::factory()->count(10)->create(['row_id' => $row->id]);
-
-        foreach ($users as $index => $user) {
-            // Create separate events to avoid seat conflicts
-            $event = Event::factory()->create([
-                'room_id' => $room->id,
-                'starts_at' => Carbon::now()->addDays(7 + $index),
-                'reservation_ends_at' => Carbon::now()->addHours(2),
-                'max_tickets' => 100,
-            ]);
-
-            $response = $this->actingAs($user)
-                ->post(route('bookings.store', $event), [
-                    'seats' => [
-                        ['seat_id' => $seats[$index % count($seats)]->id, 'name' => "User $index", 'comment' => null],
-                    ],
-                ]);
-
-            if ($response->status() === 302) { // Success
-                $booking = Booking::where('event_id', $event->id)->where('user_id', $user->id)->first();
-                if ($booking && $booking->booking_code) {
-                    $codes[] = $booking->booking_code;
-                }
-            }
-        }
-
-        $this->assertGreaterThan(40, count($codes), 'Should generate codes for most bookings');
-
-        $uniqueCodes = array_unique($codes);
-        $duplicateCount = count($codes) - count($uniqueCodes);
-
-        echo 'Generated '.count($codes).' codes with '.count($uniqueCodes)." unique codes ($duplicateCount duplicates)\n";
-        echo 'Sample codes: '.implode(', ', array_slice($codes, 0, 10))."\n";
-
-        // Allow for some duplicates in a large sample, but should be mostly unique
-        $uniqueRate = count($uniqueCodes) / count($codes);
-        $this->assertGreaterThan(0.7, $uniqueRate, 'Uniqueness rate should be > 70%, got '.round($uniqueRate * 100, 1).'%');
-    }
-
-    #[Test]
     public function verify_current_database_state()
     {
         echo "\n=== CURRENT DATABASE STATE ===\n";

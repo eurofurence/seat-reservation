@@ -134,69 +134,6 @@ class BookingCodeGenerationTest extends TestCase
     }
 
     #[Test]
-    public function different_bookings_get_different_booking_codes()
-    {
-        // First booking
-        $this->actingAs($this->regularUser)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => [
-                    ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-                ],
-            ]);
-
-        // Create another event for second booking
-        $otherEvent = Event::factory()->create([
-            'room_id' => $this->event->room_id,
-            'starts_at' => Carbon::now()->addDays(14),
-            'reservation_ends_at' => Carbon::now()->addHours(3),
-            'max_tickets' => 100,
-        ]);
-
-        // Second booking
-        $this->actingAs($this->regularUser)
-            ->post(route('bookings.store', $otherEvent), [
-                'seats' => [
-                    ['seat_id' => $this->seats[1]->id, 'name' => 'John Doe', 'comment' => null],
-                ],
-            ]);
-
-        $firstBooking = Booking::where('event_id', $this->event->id)->first();
-        $secondBooking = Booking::where('event_id', $otherEvent->id)->first();
-
-        $this->assertNotNull($firstBooking->booking_code);
-        $this->assertNotNull($secondBooking->booking_code);
-        $this->assertNotEquals($firstBooking->booking_code, $secondBooking->booking_code, 'Different bookings should have different codes');
-    }
-
-    #[Test]
-    public function booking_code_generation_handles_existing_codes()
-    {
-        // Create a booking with code 'AA'
-        Booking::factory()->create([
-            'booking_code' => 'AA',
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[9]->id,
-        ]);
-
-        // Now create a booking that should get a different code
-        $response = $this->actingAs($this->regularUser)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => [
-                    ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-                ],
-            ]);
-
-        $response->assertRedirect();
-
-        $booking = Booking::where('event_id', $this->event->id)
-            ->where('user_id', $this->regularUser->id)
-            ->first();
-
-        $this->assertNotNull($booking->booking_code);
-        $this->assertNotEquals('AA', $booking->booking_code, 'Should generate different code than existing AA');
-    }
-
-    #[Test]
     public function booking_code_is_returned_in_index_controller()
     {
         // Create a booking with code
@@ -263,54 +200,28 @@ class BookingCodeGenerationTest extends TestCase
     }
 
     #[Test]
-    public function booking_code_uniqueness_stress_test()
+    public function does_not_reuse_an_existing_booking_code()
     {
-        $generatedCodes = [];
-        $duplicateCount = 0;
+        mt_srand(15127);
+        $this->actingAs($this->regularUser)
+            ->post(route('bookings.store', $this->event), [
+                'seats' => [
+                    ['seat_id' => $this->seats[0]->id, 'name' => 'User', 'comment' => null],
+                ],
+            ])->assertRedirect();
+        $firstCode = Booking::where('seat_id', $this->seats[0]->id)->value('booking_code');
 
-        // Generate 100 booking codes and check for duplicates
-        for ($i = 0; $i < 100; $i++) {
-            $response = $this->actingAs($this->regularUser)
-                ->post(route('bookings.store', $this->event), [
-                    'seats' => [
-                        ['seat_id' => $this->seats[$i % count($this->seats)]->id, 'name' => "User $i", 'comment' => null],
-                    ],
-                ]);
+        mt_srand(15127);
+        $this->actingAs($this->regularUser)
+            ->post(route('bookings.store', $this->event), [
+                'seats' => [
+                    ['seat_id' => $this->seats[1]->id, 'name' => 'User', 'comment' => null],
+                ],
+            ])->assertRedirect();
+        $secondCode = Booking::where('seat_id', $this->seats[1]->id)->value('booking_code');
 
-            if ($i === 0) {
-                // First one should redirect to confirmation
-                $response->assertRedirect();
-            } else {
-                // Subsequent ones might fail due to seat conflicts, that's ok for this test
-                // We just want to test the code generation logic
-            }
-
-            // Create additional event for each booking to avoid seat conflicts
-            if ($i > 0) {
-                $newEvent = Event::factory()->create([
-                    'room_id' => $this->event->room_id,
-                    'starts_at' => Carbon::now()->addDays(7 + $i),
-                    'reservation_ends_at' => Carbon::now()->addHours(2 + $i),
-                    'max_tickets' => 100,
-                ]);
-
-                $this->actingAs($this->regularUser)
-                    ->post(route('bookings.store', $newEvent), [
-                        'seats' => [
-                            ['seat_id' => $this->seats[$i % count($this->seats)]->id, 'name' => "User $i", 'comment' => null],
-                        ],
-                    ]);
-            }
-        }
-
-        // Count unique booking codes
-        $allBookings = Booking::whereNotNull('booking_code')->get();
-        $codes = $allBookings->pluck('booking_code')->toArray();
-        $uniqueCodes = array_unique($codes);
-
-        // Should have high uniqueness rate (allowing for some theoretical collisions in a small sample)
-        $uniqueRate = count($uniqueCodes) / count($codes);
-        $this->assertGreaterThan(0.8, $uniqueRate, 'Should have high uniqueness rate for booking codes');
+        $this->assertNotNull($firstCode);
+        $this->assertNotSame($firstCode, $secondCode, 'Second booking must not reuse the first code');
     }
 
     #[Test]

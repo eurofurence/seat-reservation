@@ -687,46 +687,6 @@ class BookingControllerTest extends TestCase
     }
 
     #[Test]
-    public function booking_codes_are_unique_within_session()
-    {
-        // Create first booking
-        $seatData1 = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-        ];
-
-        $this->actingAs($this->user)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData1,
-            ]);
-
-        $firstBookingCode = Booking::where('event_id', $this->event->id)->first()->booking_code;
-
-        // Create another event and booking
-        $otherEvent = Event::factory()->create([
-            'room_id' => $this->room->id,
-            'starts_at' => Carbon::now()->addDays(14),
-            'reservation_ends_at' => Carbon::now()->addHours(2),
-            'max_tickets' => 100,
-        ]);
-
-        $seatData2 = [
-            ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
-        ];
-
-        $this->actingAs($this->user)
-            ->post(route('bookings.store', $otherEvent), [
-                'seats' => $seatData2,
-            ]);
-
-        $secondBookingCode = Booking::where('event_id', $otherEvent->id)->first()->booking_code;
-
-        // Booking codes should be different (session unique)
-        $this->assertNotEquals($firstBookingCode, $secondBookingCode);
-        $this->assertEquals(3, strlen($firstBookingCode));
-        $this->assertEquals(3, strlen($secondBookingCode));
-    }
-
-    #[Test]
     public function user_can_view_individual_booking()
     {
         $booking = Booking::factory()->create([
