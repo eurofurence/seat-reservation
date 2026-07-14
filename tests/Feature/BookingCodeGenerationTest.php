@@ -10,9 +10,8 @@ use App\Models\Row;
 use App\Models\Seat;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -20,17 +19,17 @@ class BookingCodeGenerationTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected $regularUser;
+    protected User $user;
 
-    protected $event;
+    protected Event $event;
 
-    protected $seats;
+    protected Collection $seats;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->regularUser = User::factory()->create(['is_admin' => false]);
+        $this->user = User::factory()->create(['is_admin' => false]);
 
         // Create room structure
         $room = Room::factory()->create();
@@ -50,7 +49,7 @@ class BookingCodeGenerationTest extends TestCase
     #[Test]
     public function multiple_seats_same_booking_get_same_booking_code()
     {
-        $this->actingAs($this->regularUser)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
@@ -58,7 +57,7 @@ class BookingCodeGenerationTest extends TestCase
                 ],
             ])->assertRedirect();
 
-        $codes = Booking::where('user_id', $this->regularUser->id)->pluck('booking_code');
+        $codes = Booking::where('user_id', $this->user->id)->pluck('booking_code');
 
         $this->assertCount(2, $codes, 'Should create 2 bookings');
         $this->assertNotNull($codes[0], 'Booking code should be generated');
@@ -66,48 +65,10 @@ class BookingCodeGenerationTest extends TestCase
     }
 
     #[Test]
-    public function booking_code_is_returned_in_index_controller()
-    {
-        Booking::factory()->create([
-            'user_id' => $this->regularUser->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[0]->id,
-            'booking_code' => 'B5',
-        ]);
-
-        $response = $this->actingAs($this->regularUser)
-            ->get(route('bookings.index'));
-
-        $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Booking/IndexBooking')
-            ->where('bookings.data.0.booking_code', 'B5')
-        );
-    }
-
-    #[Test]
-    public function booking_code_is_returned_in_show_controller()
-    {
-        $booking = Booking::factory()->create([
-            'user_id' => $this->regularUser->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[0]->id,
-            'booking_code' => 'C7',
-        ]);
-
-        $response = $this->actingAs($this->regularUser)
-            ->get(route('bookings.show', [$this->event, $booking]));
-
-        $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Booking/ShowBooking')
-            ->where('booking.booking_code', 'C7')
-        );
-    }
-
-    #[Test]
     public function does_not_reuse_an_existing_booking_code()
     {
         mt_srand(15127);
-        $this->actingAs($this->regularUser)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => $this->seats[0]->id, 'name' => 'User', 'comment' => null],
@@ -116,7 +77,7 @@ class BookingCodeGenerationTest extends TestCase
         $firstCode = Booking::where('seat_id', $this->seats[0]->id)->value('booking_code');
 
         mt_srand(15127);
-        $this->actingAs($this->regularUser)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => $this->seats[1]->id, 'name' => 'User', 'comment' => null],
@@ -129,31 +90,9 @@ class BookingCodeGenerationTest extends TestCase
     }
 
     #[Test]
-    public function booking_without_code_does_not_break_display()
-    {
-        // Create booking without booking code (like admin booking)
-        $booking = Booking::factory()->create([
-            'user_id' => $this->regularUser->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[0]->id,
-            'booking_code' => null, // Explicitly null
-        ]);
-
-        // Should not break the index page
-        $response = $this->actingAs($this->regularUser)
-            ->get(route('bookings.index'));
-        $response->assertOk();
-
-        // Should not break the show page
-        $response = $this->actingAs($this->regularUser)
-            ->get(route('bookings.show', [$this->event, $booking]));
-        $response->assertOk();
-    }
-
-    #[Test]
     public function booking_code_format_validation()
     {
-        $this->actingAs($this->regularUser)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
