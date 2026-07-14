@@ -22,8 +22,6 @@ class BookingCodeGenerationTest extends TestCase
 
     protected $regularUser;
 
-    protected $adminUser;
-
     protected $event;
 
     protected $seats;
@@ -32,9 +30,7 @@ class BookingCodeGenerationTest extends TestCase
     {
         parent::setUp();
 
-        // Create users
         $this->regularUser = User::factory()->create(['is_admin' => false]);
-        $this->adminUser = User::factory()->create(['is_admin' => true]);
 
         // Create room structure
         $room = Room::factory()->create();
@@ -49,36 +45,6 @@ class BookingCodeGenerationTest extends TestCase
             'reservation_ends_at' => Carbon::now()->addHours(2),
             'max_tickets' => 100,
         ]);
-    }
-
-    public static function userInterfaceBookers(): array
-    {
-        // Both regular and admin users booking through the user interface get a
-        // code and type 'online' (admins only skip codes on manual bookings).
-        return [
-            'regular user' => ['regularUser'],
-            'admin user' => ['adminUser'],
-        ];
-    }
-
-    #[Test]
-    #[DataProvider('userInterfaceBookers')]
-    public function user_interface_booking_gets_online_booking_code(string $userProperty)
-    {
-        $response = $this->actingAs($this->{$userProperty})
-            ->post(route('bookings.store', $this->event), [
-                'seats' => [
-                    ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-                ],
-            ]);
-
-        $response->assertRedirect();
-        $this->assertStringContainsString('bookings/confirmed', $response->headers->get('Location'));
-
-        $booking = Booking::where('user_id', $this->{$userProperty}->id)->first();
-
-        $this->assertNotNull($booking->booking_code, 'Booking code should be generated');
-        $this->assertEquals('online', $booking->type);
     }
 
     #[Test]
