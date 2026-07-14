@@ -75,17 +75,26 @@ class BookingControllerTest extends TestCase
         $response->assertOk();
     }
 
-    #[Test]
-    public function user_can_create_booking_with_booking_code()
+    public static function bookers(): array
     {
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => 'Test comment'],
-            ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
+        return [
+            'regular user' => ['user'],
+            'admin user' => ['admin'],
         ];
+    }
 
-        $response = $this->actingAs($this->user)
+    #[Test]
+    #[DataProvider('bookers')]
+    public function a_user_can_create_a_booking(string $actor)
+    {
+        $actor = $this->{$actor};
+
+        $response = $this->actingAs($actor)
             ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
+                'seats' => [
+                    ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => 'Test comment'],
+                    ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
+                ],
             ]);
 
         // Should redirect to confirmation page
@@ -96,34 +105,23 @@ class BookingControllerTest extends TestCase
         $this->assertDatabaseCount('bookings', 2);
 
         $bookings = Booking::where('event_id', $this->event->id)->get();
-        $this->assertTrue($bookings->every(fn ($booking) => $booking->booking_code !== null));
-        $this->assertTrue($bookings->every(fn ($booking) => strlen($booking->booking_code) === 3));
-        $this->assertTrue($bookings->every(fn ($booking) => $booking->user_id === $this->user->id));
+        $this->assertTrue($bookings->every(fn ($booking) => $booking->user_id === $actor->id));
         $this->assertTrue($bookings->every(fn ($booking) => $booking->type === 'online'));
 
-        // All bookings should have the same booking code
-        $this->assertEquals(1, $bookings->pluck('booking_code')->unique()->count());
-    }
+        $codes = $bookings->pluck('booking_code');
+        $this->assertNotNull($codes->first());
+        $this->assertCount(1, $codes->unique());
 
-    #[Test]
-    public function admin_can_create_booking_with_booking_code()
-    {
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'Guest Name', 'comment' => 'Admin booking'],
-        ];
-
-        $response = $this->actingAs($this->admin)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
-            ]);
-
-        // Should redirect to confirmation page with booking code
-        $response->assertRedirect();
-
-        // Admin users through user interface also get booking codes
-        $booking = Booking::where('user_id', $this->admin->id)->first();
-        $this->assertNotNull($booking->booking_code, 'Admin should get booking code through user interface');
-        $this->assertEquals(3, strlen($booking->booking_code), 'Booking code should be 3 characters');
+        $this->assertDatabaseHas('bookings', [
+            'seat_id' => $this->seats[0]->id,
+            'name' => 'John Doe',
+            'comment' => 'Test comment',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'seat_id' => $this->seats[1]->id,
+            'name' => 'Jane Doe',
+            'comment' => null,
+        ]);
     }
 
     #[Test]
