@@ -4,13 +4,15 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class AuthFlowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_page_loads_without_redirect_loop()
+    #[Test]
+    public function login_page_loads_without_redirect_loop()
     {
         $response = $this->get('/auth/login');
 
@@ -21,21 +23,24 @@ class AuthFlowTest extends TestCase
         );
     }
 
-    public function test_root_redirects_to_auth_login()
+    #[Test]
+    public function root_redirects_to_auth_login()
     {
         $response = $this->get('/');
 
         $response->assertRedirect('/auth/login');
     }
 
-    public function test_login_route_redirects_to_auth_login()
+    #[Test]
+    public function login_route_redirects_to_auth_login()
     {
         $response = $this->get('/login');
 
         $response->assertRedirect('/auth/login');
     }
 
-    public function test_login_post_with_missing_oauth_config_shows_error()
+    #[Test]
+    public function login_post_with_missing_oauth_config_shows_error()
     {
         // Temporarily clear the config to test error handling
         config(['services.identity.openid_configuration' => '']);
@@ -47,7 +52,8 @@ class AuthFlowTest extends TestCase
         $this->assertStringContainsString('OAuth identity service is not configured', session('error'));
     }
 
-    public function test_login_post_with_valid_config_attempts_oauth()
+    #[Test]
+    public function login_post_with_valid_config_attempts_oauth()
     {
         // Set valid config
         config([
@@ -77,7 +83,8 @@ class AuthFlowTest extends TestCase
         $this->assertNotEquals(500, $response->getStatusCode());
     }
 
-    public function test_logout_clears_authenticated_session()
+    #[Test]
+    public function logout_clears_authenticated_session()
     {
         $user = User::factory()->create();
 
@@ -91,7 +98,8 @@ class AuthFlowTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_frontchannel_logout_callback_clears_authenticated_session()
+    #[Test]
+    public function frontchannel_logout_callback_clears_authenticated_session()
     {
         $user = User::factory()->create();
 

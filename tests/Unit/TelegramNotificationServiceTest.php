@@ -5,11 +5,13 @@ namespace Tests\Unit;
 use App\Services\TelegramNotificationService;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class TelegramNotificationServiceTest extends TestCase
 {
-    public function test_telegram_service_handles_missing_config_gracefully()
+    #[Test]
+    public function telegram_service_handles_missing_config_gracefully()
     {
         // Clear the config to test error handling
         Config::set('services.telegram.bot_token', '');
@@ -21,7 +23,8 @@ class TelegramNotificationServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    public function test_telegram_service_sends_room_fully_booked_notification()
+    #[Test]
+    public function telegram_service_sends_room_fully_booked_notification()
     {
         // Mock the HTTP client
         Http::fake([
@@ -46,7 +49,8 @@ class TelegramNotificationServiceTest extends TestCase
         });
     }
 
-    public function test_telegram_service_sends_reservation_ended_notification()
+    #[Test]
+    public function telegram_service_sends_reservation_ended_notification()
     {
         // Mock the HTTP client
         Http::fake([
