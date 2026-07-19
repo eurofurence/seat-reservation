@@ -3,11 +3,13 @@
 namespace Tests\Feature\Auth;
 
 use App\Http\Middleware\PreventRequestForgery;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class LoginCsrfTest extends TestCase
 {
-    public function test_login_page_renders_without_csrf_meta_tag()
+    #[Test]
+    public function login_page_renders_without_csrf_meta_tag()
     {
         $response = $this->get(route('auth.login'));
 
@@ -15,7 +17,8 @@ class LoginCsrfTest extends TestCase
         $response->assertDontSee('<meta name="csrf-token"', false);
     }
 
-    public function test_login_form_submission_with_valid_csrf_token()
+    #[Test]
+    public function login_form_submission_with_valid_csrf_token()
     {
         // This will test that the form can be submitted without CSRF errors
         // when using proper Inertia form submission
@@ -26,7 +29,8 @@ class LoginCsrfTest extends TestCase
         $this->assertNotEquals(419, $response->getStatusCode());
     }
 
-    public function test_csrf_error_returns_proper_inertia_response()
+    #[Test]
+    public function csrf_error_returns_proper_inertia_response()
     {
         // Simulate a CSRF token mismatch by making a request without a valid token
         $response = $this->withoutMiddleware(PreventRequestForgery::class)
