@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Card } from '@/Components/ui/card'
 import { CardHeader } from '@/Components/ui/card'
@@ -14,8 +14,6 @@ defineOptions({ layout: AdminLayout })
 
 const props = defineProps({
   room: Object,
-  title: String,
-  breadcrumbs: Array,
 })
 
 const form = useForm({
@@ -32,7 +30,6 @@ const submit = () => {
 </script>
 
 <template>
-  <Head :title="title" />
   
   <div class="max-w-2xl">
     <div class="flex items-center mb-6">

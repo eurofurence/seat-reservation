@@ -1,5 +1,5 @@
 <script setup>
-import { Head, router, useForm, Link } from '@inertiajs/vue3'
+import { router, useForm, Link } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Card } from '@/Components/ui/card'
@@ -20,8 +20,6 @@ defineOptions({ layout: AdminLayout })
 
 const props = defineProps({
   rooms: Array,
-  title: String,
-  breadcrumbs: Array,
 })
 
 const showCreateModal = ref(false)
@@ -70,7 +68,6 @@ const cancelDelete = () => {
 </script>
 
 <template>
-  <Head :title="title" />
   
   <div>
     <div class="flex justify-end items-center mb-6">

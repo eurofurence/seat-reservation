@@ -27,7 +27,9 @@ class EventAdminController extends Controller
             'events' => $events,
             'rooms' => $rooms,
             'title' => 'Events',
-            'breadcrumbs' => [],
+            'breadcrumbs' => [
+                ['title' => 'Events', 'url' => null],
+            ],
         ]);
     }
 

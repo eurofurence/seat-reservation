@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Head, router, useForm} from '@inertiajs/vue3'
+import {router, useForm} from '@inertiajs/vue3'
 import {ref, computed, nextTick, watch} from 'vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import SeatLayout from '@/Components/SeatLayout.vue'
@@ -58,8 +58,6 @@ const props = defineProps<{
     bookingcode?: string
     booking_id?: string | number
     selected_seats?: string // Comma-separated seat IDs
-    title?: string
-    breadcrumbs?: Array<{ title: string, url: string | null }>
 }>()
 
 type QueryParams = Record<string, string | number>
@@ -366,8 +364,6 @@ const navigateToPage = (linkUrl: string) => {
 </script>
 
 <template>
-    <Head :title="event.name"/>
-
     <div>
         <!-- Registration Status -->
         <div class="mb-4">
