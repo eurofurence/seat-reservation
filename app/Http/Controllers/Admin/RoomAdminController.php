@@ -27,7 +27,9 @@ class RoomAdminController extends Controller
         return Inertia::render('Admin/RoomIndex', [
             'rooms' => $rooms,
             'title' => 'Rooms',
-            'breadcrumbs' => [],
+            'breadcrumbs' => [
+                ['title' => 'Rooms', 'url' => null],
+            ],
         ]);
     }
 

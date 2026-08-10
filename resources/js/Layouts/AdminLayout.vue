@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { router, usePage, Head, Link } from '@inertiajs/vue3'
 import { Calendar, Home, MapPin, Menu, X, ChevronRight, ArrowLeft } from '@lucide/vue'
 import dayjs, { fmt } from '@/lib/datetime'
 import { Button } from '@/Components/ui/button'
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils.ts'
 const props = defineProps({
   title: {
     type: String,
-    default: 'Admin Dashboard'
+    default: 'Dashboard'
   },
   breadcrumbs: {
     type: Array,
@@ -41,6 +41,7 @@ const navigateTo = (route) => {
 </script>
 
 <template>
+  <Head :title="title" />
   <div class="min-h-screen bg-gray-50">
     <!-- Mobile sidebar toggle -->
     <div class="lg:hidden fixed top-4 left-4 z-50">
@@ -137,16 +138,16 @@ const navigateTo = (route) => {
         <div class="flex flex-col space-y-2">
           <!-- Breadcrumbs -->
           <nav v-if="breadcrumbs.length > 0" class="flex items-center space-x-2 text-sm text-gray-500">
-            <a href="/admin" class="hover:text-gray-700">Admin</a>
+            <Link :href="route('admin.dashboard')" class="hover:text-gray-700">Admin</Link>
             <template v-for="(breadcrumb, index) in breadcrumbs" :key="index">
               <ChevronRight class="h-4 w-4" />
-              <a
+              <Link
                 v-if="breadcrumb.url && index < breadcrumbs.length - 1"
                 :href="breadcrumb.url"
                 class="hover:text-gray-700"
               >
                 {{ breadcrumb.title }}
-              </a>
+              </Link>
               <span v-else class="text-gray-900 font-medium">
                 {{ breadcrumb.title }}
               </span>
@@ -168,7 +169,7 @@ const navigateTo = (route) => {
             <ArrowLeft class="h-4 w-4" />
             Back to User Portal
           </Button>
-          
+
           <!-- Slot for additional header content -->
           <div>
             <slot name="header" />
@@ -189,7 +190,7 @@ const navigateTo = (route) => {
       @click="sidebarOpen = false"
       class="fixed inset-0 bg-black/50 z-30 lg:hidden"
     />
-    
+
     <!-- Toast Notifications -->
     <ToastProvider />
   </div>

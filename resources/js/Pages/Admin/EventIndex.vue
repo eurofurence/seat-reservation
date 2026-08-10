@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Card, CardContent } from '@/Components/ui/card'
@@ -35,8 +35,6 @@ interface EventItem {
 const props = defineProps<{
   events: EventItem[]
   rooms: Room[]
-  title?: string
-  breadcrumbs?: Array<{ title: string, url: string | null }>
 }>()
 
 const createDialogOpen = ref(false)
@@ -105,8 +103,6 @@ const getEventStatus = (event: EventItem) => {
 </script>
 
 <template>
-  <Head title="Events" />
-  
   <div>
     <div class="flex justify-end items-center gap-2 mb-6">
       <Button @click="exportAllBookings" variant="outline">
@@ -152,7 +148,7 @@ const getEventStatus = (event: EventItem) => {
         />
       </DialogContent>
     </Dialog>
-    
+
     <!-- Events Table -->
     <Card>
       <CardContent class="p-0">
