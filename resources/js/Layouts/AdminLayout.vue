@@ -32,8 +32,8 @@ const upcomingEvents = computed(() => {
     .slice(0, 10)
 })
 
-const navigateTo = (route) => {
-  router.visit(route)
+const navigateTo = (name, params) => {
+  router.visit(route(name, params))
   sidebarOpen.value = false
 }
 
@@ -74,7 +74,7 @@ const navigateTo = (route) => {
         <!-- Navigation -->
         <nav class="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
           <button
-            @click="navigateTo('/admin')"
+            @click="navigateTo('admin.dashboard')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <Home class="mr-3 h-4 w-4" />
@@ -82,7 +82,7 @@ const navigateTo = (route) => {
           </button>
 
           <button
-            @click="navigateTo('/admin/events')"
+            @click="navigateTo('admin.events.index')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <Calendar class="mr-3 h-4 w-4" />
@@ -90,7 +90,7 @@ const navigateTo = (route) => {
           </button>
 
           <button
-            @click="navigateTo('/admin/rooms')"
+            @click="navigateTo('admin.rooms.index')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <MapPin class="mr-3 h-4 w-4" />
@@ -109,7 +109,7 @@ const navigateTo = (route) => {
               <button
                 v-for="event in upcomingEvents"
                 :key="event.id"
-                @click="navigateTo(`/admin/events/${event.id}`)"
+                @click="navigateTo('admin.events.show', event.id)"
                 class="w-full flex items-start px-3 py-2 text-sm rounded-md hover:bg-gray-100 text-gray-700"
               >
                 <Calendar class="mr-3 h-4 w-4 mt-0.5 flex-shrink-0" />
@@ -142,8 +142,8 @@ const navigateTo = (route) => {
             <template v-for="(breadcrumb, index) in breadcrumbs" :key="index">
               <ChevronRight class="h-4 w-4" />
               <Link
-                v-if="breadcrumb.url && index < breadcrumbs.length - 1"
-                :href="breadcrumb.url"
+                v-if="breadcrumb.route && index < breadcrumbs.length - 1"
+                :href="route(breadcrumb.route, breadcrumb.params)"
                 class="hover:text-gray-700"
               >
                 {{ breadcrumb.title }}
@@ -161,7 +161,7 @@ const navigateTo = (route) => {
         <!-- Action buttons and header content -->
         <div class="flex items-center gap-3">
           <Button
-            @click="navigateTo('/')"
+            @click="navigateTo('dashboard')"
             variant="outline"
             size="sm"
             class="flex items-center gap-2"

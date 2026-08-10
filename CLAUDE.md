@@ -120,6 +120,22 @@ public function index()
 }
 ```
 
+### Breadcrumbs
+
+Breadcrumbs are passed as an array of `{title, route?, params?}` items. `AdminLayout` resolves links client-side with Ziggy `route()`
+
+```php
+'breadcrumbs' => [
+    ['title' => 'Events', 'route' => 'admin.events.index'], // link
+    ['title' => $event->name, 'route' => 'admin.events.show', 'params' => $event->id], // link with param
+    ['title' => 'Import Preview'], // plaintext
+],
+```
+
+- Omit `route` for so it renders as a `<span>`, instead of a link.
+- The admin layout always adds an "Admin" breadcrumb linking to `admin.dashboard` to the start.
+- `params` accepts anything Ziggy's `route()` does.
+
 ## Toast Notifications
 
 The admin layout uses shadcn/vue toast notifications that automatically display Laravel flash messages:
@@ -201,11 +217,6 @@ Uses `defineOptions({ layout: AdminLayout })` for automatic layout wrapping:
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 
 defineOptions({ layout: AdminLayout })
-
-const props = defineProps<{
-  title: string
-  breadcrumbs?: Array<any>
-}>()
 </script>
 
 <template>

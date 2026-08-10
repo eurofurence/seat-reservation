@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import Layout from "@/Layouts/Layout.vue"
 import { Button } from '@/Components/ui/button'
@@ -37,7 +37,7 @@ const formatDateTime = (dateTime) => {
 }
 
 function goBack() {
-  window.location.href = route('dashboard')
+  router.visit(route('dashboard'))
 }
 </script>
 

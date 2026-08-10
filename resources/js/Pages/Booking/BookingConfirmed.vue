@@ -75,7 +75,7 @@ const props = defineProps<Props>()
 
                     <!-- Actions -->
                     <div class="flex justify-center pt-4">
-                        <Link href="/bookings">
+                        <Link :href="route('bookings.index')">
                             <Button as="span">View My Bookings</Button>
                         </Link>
                     </div>

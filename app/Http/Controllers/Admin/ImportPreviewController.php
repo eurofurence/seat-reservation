@@ -51,9 +51,9 @@ class ImportPreviewController extends Controller
             'progress' => $progress,
             'title' => 'Import Preview - '.$event->name,
             'breadcrumbs' => [
-                ['title' => 'Events', 'url' => route('admin.events.index')],
-                ['title' => $event->name, 'url' => route('admin.events.show', $event->id)],
-                ['title' => 'Import Preview', 'url' => null],
+                ['title' => 'Events', 'route' => 'admin.events.index'],
+                ['title' => $event->name, 'route' => 'admin.events.show', 'params' => $event->id],
+                ['title' => 'Import Preview'],
             ],
         ]);
     }
