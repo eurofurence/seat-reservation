@@ -28,7 +28,7 @@ class RoomAdminController extends Controller
             'rooms' => $rooms,
             'title' => 'Rooms',
             'breadcrumbs' => [
-                ['title' => 'Rooms', 'url' => null],
+                ['title' => 'Rooms'],
             ],
         ]);
     }
@@ -56,8 +56,8 @@ class RoomAdminController extends Controller
             'room' => $room,
             'title' => 'Edit Room - '.$room->name,
             'breadcrumbs' => [
-                ['title' => 'Rooms', 'url' => route('admin.rooms.index')],
-                ['title' => $room->name, 'url' => null],
+                ['title' => 'Rooms', 'route' => 'admin.rooms.index'],
+                ['title' => $room->name],
             ],
         ]);
     }

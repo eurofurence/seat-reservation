@@ -68,8 +68,8 @@ class RoomLayoutController extends Controller
             'blockIdMap' => session('blockIdMap', []),
             'title' => 'Floor Plan Editor: '.$room->name,
             'breadcrumbs' => [
-                ['title' => 'Rooms', 'url' => route('admin.rooms.index')],
-                ['title' => 'Floor Plan Editor: '.$room->name, 'url' => null],
+                ['title' => 'Rooms', 'route' => 'admin.rooms.index'],
+                ['title' => 'Floor Plan Editor: '.$room->name],
             ],
         ]);
     }
