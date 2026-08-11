@@ -75,7 +75,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/events/{event}/bookings/confirmed/{code}', [BookingController::class, 'confirmed'])->name('bookings.confirmed');
     Route::resource('/events/{event}/bookings', BookingController::class, [
         'only' => ['show', 'create', 'store', 'destroy', 'update'],
-    ]);
+    ])->scoped();
 
     // Admin routes
     Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', ShareAdminData::class])->group(function () {
