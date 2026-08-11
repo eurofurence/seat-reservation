@@ -38,6 +38,11 @@ class Seat extends Model
         return $this->bookings()->where('event_id', $eventId)->exists();
     }
 
+    public function scopeInRoom($query, ?int $roomId)
+    {
+        return $query->whereHas('row.block', fn ($q) => $q->where('room_id', $roomId));
+    }
+
     public function getFullLabel()
     {
         $this->loadMissing('row.block');

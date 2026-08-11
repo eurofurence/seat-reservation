@@ -353,6 +353,67 @@ class BookingSecurityTest extends TestCase
     }
 
     #[Test]
+    public function user_cannot_book_a_seat_from_another_room()
+    {
+        // A seat that exists, but in a different room than the event's.
+        $otherRoom = Room::factory()->create();
+        $otherBlock = Block::factory()->create(['room_id' => $otherRoom->id]);
+        $otherRow = Row::factory()->create(['block_id' => $otherBlock->id]);
+        $foreignSeat = Seat::factory()->create(['row_id' => $otherRow->id]);
+
+        $response = $this->actingAs($this->user1)
+            ->post(route('bookings.store', $this->event), [
+                'seats' => [
+                    ['seat_id' => $foreignSeat->id, 'name' => 'Mallory', 'comment' => null],
+                ],
+            ]);
+
+        $response->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
+
+        $this->assertDatabaseMissing('bookings', [
+            'event_id' => $this->event->id,
+            'seat_id' => $foreignSeat->id,
+        ]);
+    }
+
+    #[Test]
+    public function user_cannot_book_the_same_seat_twice_in_one_request()
+    {
+        $seat = $this->seats[4];
+
+        // The admin has no bookings yet, so the per-user seat limit doesn't trigger first.
+        $response = $this->actingAs($this->admin)
+            ->post(route('bookings.store', $this->event), [
+                'seats' => [
+                    ['seat_id' => $seat->id, 'name' => 'Alice', 'comment' => null],
+                    ['seat_id' => $seat->id, 'name' => 'Bob', 'comment' => null],
+                ],
+            ]);
+
+        $response->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
+        $this->assertDatabaseMissing('bookings', ['event_id' => $this->event->id, 'seat_id' => $seat->id]);
+    }
+
+    #[Test]
+    public function user_cannot_reach_the_review_step_with_a_seat_from_another_room()
+    {
+        $otherRoom = Room::factory()->create();
+        $otherBlock = Block::factory()->create(['room_id' => $otherRoom->id]);
+        $otherRow = Row::factory()->create(['block_id' => $otherBlock->id]);
+        $foreignSeat = Seat::factory()->create(['row_id' => $otherRow->id]);
+
+        $query = http_build_query(['seats' => [$foreignSeat->id], 'validate' => 1]);
+
+        $response = $this->actingAs($this->user1)
+            ->get(route('bookings.create', $this->event).'?'.$query);
+
+        $response->assertRedirect(route('bookings.create', ['event' => $this->event->id]))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
+    }
+
+    #[Test]
     public function concurrent_users_cannot_interfere_with_each_other()
     {
         // Create a third user

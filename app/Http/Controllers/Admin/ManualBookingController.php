@@ -25,7 +25,7 @@ class ManualBookingController extends Controller
 
         // Every seat must belong to this event's room - a tampered payload could otherwise
         // book seats from another room against this event and corrupt seating data.
-        $roomSeatCount = Seat::whereHas('row.block', fn ($q) => $q->where('room_id', $event->room_id))
+        $roomSeatCount = Seat::inRoom($event->room_id)
             ->whereIn('id', $seatIds)
             ->count();
 
