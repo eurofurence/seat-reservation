@@ -91,6 +91,11 @@ class ImportProposalBuilder
             $comment = $row['comment'] !== '' ? mb_substr($row['comment'], 0, 1000) : null;
             // Preview-only, never persisted or exported.
             $userDisplayName = ($row['user display name'] ?? '') !== '' ? mb_substr($row['user display name'], 0, 255) : null;
+            // "User ID" is a user's remote_id, resolved to a local account on confirm.
+            $remoteUserId = ($row['user id'] ?? '') !== '' ? mb_substr($row['user id'], 0, 255) : null;
+            $bookingCode = ($row['booking code'] ?? '') !== '' ? mb_substr($row['booking code'], 0, 3) : null;
+            $pickedUpAt = $row['_picked_up_at'] ?? null;
+            $bookedAt = $row['_booked_at'] ?? null;
             $block = $row['block'];
             $rowName = $row['row'];
             $seatLabel = $row['seat'];
@@ -114,6 +119,10 @@ class ImportProposalBuilder
                         'guest_name' => $guestName,
                         'comment' => $comment,
                         'user_display_name' => $userDisplayName,
+                        'remote_user_id' => $remoteUserId,
+                        'booking_code' => $bookingCode,
+                        'picked_up_at' => $pickedUpAt,
+                        'booked_at' => $bookedAt,
                         'submission_timestamp' => $timestamp,
                         'seat_ids' => $existingSeatIds,
                         // This CSV row's preference, surfaced so a still-unresolved
@@ -144,6 +153,10 @@ class ImportProposalBuilder
                         'guest_name' => $guestName,
                         'comment' => $comment,
                         'user_display_name' => $userDisplayName,
+                        'remote_user_id' => $remoteUserId,
+                        'booking_code' => $bookingCode,
+                        'picked_up_at' => $pickedUpAt,
+                        'booked_at' => $bookedAt,
                         'seat_ids' => [],
                         'requested_seats' => 1,
                         'unresolved' => true,
@@ -160,6 +173,10 @@ class ImportProposalBuilder
                         'guest_name' => $guestName,
                         'comment' => $comment,
                         'user_display_name' => $userDisplayName,
+                        'remote_user_id' => $remoteUserId,
+                        'booking_code' => $bookingCode,
+                        'picked_up_at' => $pickedUpAt,
+                        'booked_at' => $bookedAt,
                         'seat_ids' => [],
                         'requested_seats' => 1,
                         'unresolved' => true,
@@ -174,6 +191,10 @@ class ImportProposalBuilder
                     'guest_name' => $guestName,
                     'comment' => $comment,
                     'user_display_name' => $userDisplayName,
+                    'remote_user_id' => $remoteUserId,
+                    'booking_code' => $bookingCode,
+                    'picked_up_at' => $pickedUpAt,
+                    'booked_at' => $bookedAt,
                     'seat_ids' => [$seatId],
                     'requested_seats' => 1,
                 ];
@@ -225,6 +246,10 @@ class ImportProposalBuilder
                         'guest_name' => $guestName,
                         'comment' => $comment,
                         'user_display_name' => $userDisplayName,
+                        'remote_user_id' => $remoteUserId,
+                        'booking_code' => $bookingCode,
+                        'picked_up_at' => $pickedUpAt,
+                        'booked_at' => $bookedAt,
                         'quantity' => 0,
                         'strategy' => $strategy,
                         'preferred_block' => $preferredBlock,
@@ -297,6 +322,10 @@ class ImportProposalBuilder
                         'guest_name' => $group['guest_name'],
                         'comment' => $group['comment'],
                         'user_display_name' => $group['user_display_name'],
+                        'remote_user_id' => $group['remote_user_id'],
+                        'booking_code' => $group['booking_code'],
+                        'picked_up_at' => $group['picked_up_at'],
+                        'booked_at' => $group['booked_at'],
                         'seat_ids' => [],
                         'requested_seats' => $group['quantity'],
                         'assignment_strategy' => $group['strategy'],
@@ -314,6 +343,10 @@ class ImportProposalBuilder
                     'guest_name' => $group['guest_name'],
                     'comment' => $group['comment'],
                     'user_display_name' => $group['user_display_name'],
+                    'remote_user_id' => $group['remote_user_id'],
+                    'booking_code' => $group['booking_code'],
+                    'picked_up_at' => $group['picked_up_at'],
+                    'booked_at' => $group['booked_at'],
                     'seat_ids' => [],
                     'requested_seats' => $group['quantity'],
                     'assignment_strategy' => $group['strategy'],
@@ -333,6 +366,10 @@ class ImportProposalBuilder
                 'guest_name' => $group['guest_name'],
                 'comment' => $group['comment'],
                 'user_display_name' => $group['user_display_name'],
+                'remote_user_id' => $group['remote_user_id'],
+                'booking_code' => $group['booking_code'],
+                'picked_up_at' => $group['picked_up_at'],
+                'booked_at' => $group['booked_at'],
                 'seat_ids' => $run,
                 'requested_seats' => $group['quantity'],
                 'assignment_strategy' => $group['strategy'],

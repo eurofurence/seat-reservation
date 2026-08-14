@@ -140,7 +140,16 @@ class ConfirmImportController extends Controller
                 }
 
                 if ($toAdd !== []) {
-                    $bookableGuests[$index] = ['guest_name' => $newName, 'comment' => $newComment, 'seat_ids' => $toAdd];
+                    $bookableGuests[$index] = [
+                        'guest_name' => $newName,
+                        'comment' => $newComment,
+                        'seat_ids' => $toAdd,
+                        // From the trusted session proposal; the posted payload never carries these.
+                        'remote_user_id' => $sessionProposal[$index]['remote_user_id'] ?? null,
+                        'booking_code' => $sessionProposal[$index]['booking_code'] ?? null,
+                        'picked_up_at' => $sessionProposal[$index]['picked_up_at'] ?? null,
+                        'booked_at' => $sessionProposal[$index]['booked_at'] ?? null,
+                    ];
                     $addedSeatCount += count($toAdd);
                     $keptSeatIdsByIndex[$index] = array_values($toKeep);
                 }
@@ -148,6 +157,10 @@ class ConfirmImportController extends Controller
                 continue;
             }
 
+            $guest['remote_user_id'] = $sessionProposal[$index]['remote_user_id'] ?? null;
+            $guest['booking_code'] = $sessionProposal[$index]['booking_code'] ?? null;
+            $guest['picked_up_at'] = $sessionProposal[$index]['picked_up_at'] ?? null;
+            $guest['booked_at'] = $sessionProposal[$index]['booked_at'] ?? null;
             $bookableGuests[$index] = $guest;
         }
 

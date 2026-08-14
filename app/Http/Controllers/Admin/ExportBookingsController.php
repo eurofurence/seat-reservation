@@ -13,9 +13,9 @@ class ExportBookingsController extends Controller
     {
         $event = Event::with('room')->findOrFail($id);
 
-        $bookings = Booking::select(['id', 'event_id', 'user_id', 'seat_id', 'name', 'comment', 'picked_up_at', 'created_at'])
+        $bookings = Booking::select(['id', 'event_id', 'user_id', 'seat_id', 'name', 'comment', 'booking_code', 'picked_up_at', 'created_at'])
             ->where('event_id', $id)
-            ->with('user:id,name')
+            ->with('user:id,name,remote_id')
             ->withSeatDetails()
             ->get();
 

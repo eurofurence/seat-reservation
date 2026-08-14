@@ -63,7 +63,7 @@ class ImportCsvParser
                 return 'Import file has too many rows (max 2000).';
             }
 
-            $assoc = ['_row' => $rowNumber, 'comment' => '', 'block' => '', 'row' => '', 'seat' => '', 'event' => ''];
+            $assoc = ['_row' => $rowNumber, 'comment' => '', 'block' => '', 'row' => '', 'seat' => '', 'event' => '', 'user id' => '', 'booking code' => '', 'picked up at' => '', 'booked at' => ''];
             foreach ($header as $i => $key) {
                 $assoc[$key] = trim((string) ($data[$i] ?? ''));
             }
@@ -77,6 +77,9 @@ class ImportCsvParser
                 ?? $assoc['created at']
                 ?? '';
             $assoc['_timestamp'] = $this->normalizeTimestamp((string) $tsRaw);
+
+            $assoc['_booked_at'] = $this->normalizeTimestamp((string) $assoc['booked at']);
+            $assoc['_picked_up_at'] = $this->normalizeTimestamp((string) $assoc['picked up at']);
 
             $rows[] = $assoc;
         }

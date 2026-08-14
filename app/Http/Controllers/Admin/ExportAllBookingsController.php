@@ -10,8 +10,8 @@ class ExportAllBookingsController extends Controller
 {
     public function __invoke(BookingCsvExporter $exporter)
     {
-        $bookings = Booking::select(['id', 'event_id', 'user_id', 'seat_id', 'name', 'comment', 'picked_up_at', 'created_at'])
-            ->with(['event:id,name,room_id', 'event.room:id,name', 'user:id,name'])
+        $bookings = Booking::select(['id', 'event_id', 'user_id', 'seat_id', 'name', 'comment', 'booking_code', 'picked_up_at', 'created_at'])
+            ->with(['event:id,name,room_id', 'event.room:id,name', 'user:id,name,remote_id'])
             ->withSeatDetails()
             ->get();
 

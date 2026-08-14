@@ -30,6 +30,23 @@ class EventAdminController2Test extends TestCase
         $this->room = Room::factory()->create();
     }
 
+    /** Parse export CSV and return the header-keyed row for the given Guest Name. */
+    #[Test]
+    private function exportedRow(string $csv, string $guestName): array
+    {
+        $lines = array_filter(explode("\n", trim($csv)));
+        $header = str_getcsv(array_shift($lines));
+
+        foreach ($lines as $line) {
+            $row = array_combine($header, str_getcsv($line));
+            if ($row['Guest Name'] === $guestName) {
+                return $row;
+            }
+        }
+
+        $this->fail("No exported row found for guest '{$guestName}'.");
+    }
+
     #[Test]
     public function admin_can_view_event_index_with_events()
     {
@@ -337,7 +354,7 @@ class EventAdminController2Test extends TestCase
     }
 
     #[Test]
-    public function export_includes_unpicked_bookings_by_default()
+    public function export_includes_unpicked_bookings_with_an_empty_picked_up_at()
     {
         $this->actingAs($this->admin);
         $event = Event::factory()->create(['room_id' => $this->room->id, 'name' => 'Test Event']);
@@ -356,9 +373,33 @@ class EventAdminController2Test extends TestCase
         $response = $this->get(route('admin.events.export', $event->id));
 
         $response->assertOk();
-        $content = $response->getContent();
-        $this->assertStringContainsString('Not Picked Up Guy', $content);
-        $this->assertStringContainsString(',No,', $content);
+        $exported = $this->exportedRow($response->getContent(), 'Not Picked Up Guy');
+        $this->assertSame('', $exported['Picked Up At']);
+    }
+
+    #[Test]
+    public function export_writes_the_picked_up_at_datetime_for_a_picked_up_booking()
+    {
+        $this->actingAs($this->admin);
+        $event = Event::factory()->create(['room_id' => $this->room->id, 'name' => 'Test Event']);
+
+        $block = Block::factory()->seating()->create(['room_id' => $this->room->id]);
+        $row = Row::factory()->create(['block_id' => $block->id]);
+        $seat = Seat::factory()->create(['row_id' => $row->id]);
+
+        $pickedUpAt = Carbon::parse('2024-05-01 13:45:00');
+        Booking::factory()->create([
+            'event_id' => $event->id,
+            'seat_id' => $seat->id,
+            'name' => 'Picked Up Guy',
+            'picked_up_at' => $pickedUpAt,
+        ]);
+
+        $response = $this->get(route('admin.events.export', $event->id));
+
+        $response->assertOk();
+        $exported = $this->exportedRow($response->getContent(), 'Picked Up Guy');
+        $this->assertSame('2024-05-01 13:45:00', $exported['Picked Up At']);
     }
 
     #[Test]
@@ -401,7 +442,7 @@ class EventAdminController2Test extends TestCase
     }
 
     #[Test]
-    public function export_all_includes_unpicked_bookings_by_default()
+    public function export_all_includes_unpicked_bookings_with_an_empty_picked_up_at()
     {
         $this->actingAs($this->admin);
         $event = Event::factory()->create(['room_id' => $this->room->id, 'name' => 'Test Event']);
@@ -420,9 +461,8 @@ class EventAdminController2Test extends TestCase
         $response = $this->get(route('admin.events.export-all'));
 
         $response->assertOk();
-        $content = $response->getContent();
-        $this->assertStringContainsString('Not Picked Up Guy', $content);
-        $this->assertStringContainsString(',No,', $content);
+        $exported = $this->exportedRow($response->getContent(), 'Not Picked Up Guy');
+        $this->assertSame('', $exported['Picked Up At']);
     }
 
     #[Test]
