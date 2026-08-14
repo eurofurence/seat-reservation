@@ -102,6 +102,16 @@ class ImportProposalBuilder
             $rowNumber = $row['_row'];
             $timestamp = $row['_timestamp'] ?? null;
 
+            $guestBase = [
+                'guest_name' => $guestName,
+                'comment' => $comment,
+                'user_display_name' => $userDisplayName,
+                'remote_user_id' => $remoteUserId,
+                'booking_code' => $bookingCode,
+                'picked_up_at' => $pickedUpAt,
+                'booked_at' => $bookedAt,
+            ];
+
             $nameKey = mb_strtolower(trim($guestName));
 
             $filledCount = $this->filledSeatFieldsCount($row);
@@ -116,13 +126,7 @@ class ImportProposalBuilder
                     $existingSeatIds = $existingSeatIdsByName[$nameKey];
                     $csvRequested = $csvRequestedByName[$nameKey] ?? count($existingSeatIds);
                     $guests[] = [
-                        'guest_name' => $guestName,
-                        'comment' => $comment,
-                        'user_display_name' => $userDisplayName,
-                        'remote_user_id' => $remoteUserId,
-                        'booking_code' => $bookingCode,
-                        'picked_up_at' => $pickedUpAt,
-                        'booked_at' => $bookedAt,
+                        ...$guestBase,
                         'submission_timestamp' => $timestamp,
                         'seat_ids' => $existingSeatIds,
                         // This CSV row's preference, surfaced so a still-unresolved
@@ -150,13 +154,7 @@ class ImportProposalBuilder
                 if (! isset($seatLookup[$key])) {
                     // Typo'd/mismatched seat - admin picks a real one on the review page.
                     $guests[] = [
-                        'guest_name' => $guestName,
-                        'comment' => $comment,
-                        'user_display_name' => $userDisplayName,
-                        'remote_user_id' => $remoteUserId,
-                        'booking_code' => $bookingCode,
-                        'picked_up_at' => $pickedUpAt,
-                        'booked_at' => $bookedAt,
+                        ...$guestBase,
                         'seat_ids' => [],
                         'requested_seats' => 1,
                         'unresolved' => true,
@@ -170,13 +168,7 @@ class ImportProposalBuilder
 
                 if (in_array($seatId, $unavailable, true)) {
                     $guests[] = [
-                        'guest_name' => $guestName,
-                        'comment' => $comment,
-                        'user_display_name' => $userDisplayName,
-                        'remote_user_id' => $remoteUserId,
-                        'booking_code' => $bookingCode,
-                        'picked_up_at' => $pickedUpAt,
-                        'booked_at' => $bookedAt,
+                        ...$guestBase,
                         'seat_ids' => [],
                         'requested_seats' => 1,
                         'unresolved' => true,
@@ -188,13 +180,7 @@ class ImportProposalBuilder
 
                 $unavailable[] = $seatId;
                 $guests[] = [
-                    'guest_name' => $guestName,
-                    'comment' => $comment,
-                    'user_display_name' => $userDisplayName,
-                    'remote_user_id' => $remoteUserId,
-                    'booking_code' => $bookingCode,
-                    'picked_up_at' => $pickedUpAt,
-                    'booked_at' => $bookedAt,
+                    ...$guestBase,
                     'seat_ids' => [$seatId],
                     'requested_seats' => 1,
                 ];
@@ -243,13 +229,7 @@ class ImportProposalBuilder
                     }
 
                     $autoGroups[$groupKey] = [
-                        'guest_name' => $guestName,
-                        'comment' => $comment,
-                        'user_display_name' => $userDisplayName,
-                        'remote_user_id' => $remoteUserId,
-                        'booking_code' => $bookingCode,
-                        'picked_up_at' => $pickedUpAt,
-                        'booked_at' => $bookedAt,
+                        ...$guestBase,
                         'quantity' => 0,
                         'strategy' => $strategy,
                         'preferred_block' => $preferredBlock,
@@ -292,6 +272,23 @@ class ImportProposalBuilder
             // Only "none" (no preference) is allowed to spill into a room-wide scan.
             $hasPreference = $group['strategy'] !== 'none';
 
+            // Fields shared by every guest entry this group produces (resolved or not); each
+            // branch spreads this and adds seat_ids plus its own resolution status.
+            $groupBase = [
+                'guest_name' => $group['guest_name'],
+                'comment' => $group['comment'],
+                'user_display_name' => $group['user_display_name'],
+                'remote_user_id' => $group['remote_user_id'],
+                'booking_code' => $group['booking_code'],
+                'picked_up_at' => $group['picked_up_at'],
+                'booked_at' => $group['booked_at'],
+                'requested_seats' => $group['quantity'],
+                'assignment_strategy' => $group['strategy'],
+                'preferred_block_name' => $group['display_block'],
+                'preferred_row_name' => $group['display_row'],
+                'submission_timestamp' => $group['submission_timestamp'],
+            ];
+
             $assigned = $this->assignGroup($room, $group['quantity'], $group['strategy'], $group['preferred_block'], $group['preferred_row'], $unavailable, allowRoomFallback: ! $hasPreference);
 
             if ($assigned === null) {
@@ -319,19 +316,8 @@ class ImportProposalBuilder
                         : "{$area} was not found in this room.";
 
                     $guests[] = [
-                        'guest_name' => $group['guest_name'],
-                        'comment' => $group['comment'],
-                        'user_display_name' => $group['user_display_name'],
-                        'remote_user_id' => $group['remote_user_id'],
-                        'booking_code' => $group['booking_code'],
-                        'picked_up_at' => $group['picked_up_at'],
-                        'booked_at' => $group['booked_at'],
+                        ...$groupBase,
                         'seat_ids' => [],
-                        'requested_seats' => $group['quantity'],
-                        'assignment_strategy' => $group['strategy'],
-                        'preferred_block_name' => $group['display_block'],
-                        'preferred_row_name' => $group['display_row'],
-                        'submission_timestamp' => $group['submission_timestamp'],
                         'unresolved' => true,
                         'unresolved_reason' => "{$reason} Auto-placement wasn't possible - place these seats manually, or use \"Auto-place seats\" on the review screen to seat them elsewhere in the room.",
                     ];
@@ -340,19 +326,8 @@ class ImportProposalBuilder
                 }
 
                 $guests[] = [
-                    'guest_name' => $group['guest_name'],
-                    'comment' => $group['comment'],
-                    'user_display_name' => $group['user_display_name'],
-                    'remote_user_id' => $group['remote_user_id'],
-                    'booking_code' => $group['booking_code'],
-                    'picked_up_at' => $group['picked_up_at'],
-                    'booked_at' => $group['booked_at'],
+                    ...$groupBase,
                     'seat_ids' => [],
-                    'requested_seats' => $group['quantity'],
-                    'assignment_strategy' => $group['strategy'],
-                    'preferred_block_name' => $group['display_block'],
-                    'preferred_row_name' => $group['display_row'],
-                    'submission_timestamp' => $group['submission_timestamp'],
                     'unresolved' => true,
                     'unresolved_reason' => "Couldn't seat this guest together in one place ({$freeCount} free seat(s) remain in the room, but not as a single contiguous group). Use \"Auto-place seats\" on the review screen once seats free up, or pick seats manually.",
                 ];
@@ -363,19 +338,8 @@ class ImportProposalBuilder
             $run = $assigned['seat_ids'];
             $unavailable = array_merge($unavailable, $run);
             $guests[] = [
-                'guest_name' => $group['guest_name'],
-                'comment' => $group['comment'],
-                'user_display_name' => $group['user_display_name'],
-                'remote_user_id' => $group['remote_user_id'],
-                'booking_code' => $group['booking_code'],
-                'picked_up_at' => $group['picked_up_at'],
-                'booked_at' => $group['booked_at'],
+                ...$groupBase,
                 'seat_ids' => $run,
-                'requested_seats' => $group['quantity'],
-                'assignment_strategy' => $group['strategy'],
-                'preferred_block_name' => $group['display_block'],
-                'preferred_row_name' => $group['display_row'],
-                'submission_timestamp' => $group['submission_timestamp'],
                 'fallback_level_used' => $assigned['fallback_level'],
             ];
         }
