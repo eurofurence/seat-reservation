@@ -6,6 +6,7 @@ import { InfoIcon, CheckCircle2 } from '@lucide/vue'
 import { Button } from '@/Components/ui/button'
 import { Link } from '@inertiajs/vue3'
 import { fmt } from '@/lib/datetime'
+import DarkModeToggle from '@/Components/DarkModeToggle.vue'
 
 interface Props {
     event: {
@@ -31,24 +32,27 @@ const props = defineProps<Props>()
 <template>
     <Head title="Booking Confirmed" />
 
-    <div class="min-h-screen bg-gray-50 py-12">
+    <div class="min-h-screen bg-background py-12">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <div class="mb-4 flex justify-end">
+                <DarkModeToggle />
+            </div>
             <Card>
                 <CardHeader class="text-center">
-                    <CheckCircle2 class="mx-auto h-16 w-16 text-green-500 mb-4" />
+                    <CheckCircle2 class="mx-auto h-16 w-16 text-green-500 dark:text-green-400 mb-4" />
                     <CardTitle class="text-2xl">Booking Confirmed!</CardTitle>
                 </CardHeader>
                 <CardContent class="space-y-6">
                     <!-- Booking Code Display -->
-                    <div class="bg-gray-900 text-white p-8 rounded-lg text-center">
-                        <p class="text-sm uppercase tracking-wider mb-2">Your Booking Code</p>
-                        <p class="text-6xl font-bold font-mono">{{ bookingCode }}</p>
+                    <div class="bg-muted border border-border p-8 rounded-lg text-center">
+                        <p class="text-sm uppercase tracking-wider mb-2 text-muted-foreground">Your Booking Code</p>
+                        <p class="text-6xl font-bold font-mono text-foreground">{{ bookingCode }}</p>
                     </div>
 
                     <!-- Important Information -->
-                    <Alert class="border-orange-200 bg-orange-50">
-                        <InfoIcon class="h-5 w-5 text-orange-600" />
-                        <AlertDescription class="text-orange-800">
+                    <Alert variant="warning">
+                        <InfoIcon class="h-5 w-5" />
+                        <AlertDescription>
                             <strong class="block mb-2">Important: Ticket Collection Required</strong>
                             Please come to the Infodesk before <strong>{{ fmt(event.reservation_ends_at, 'MMM D, YYYY HH:mm') }}</strong>
                             to exchange this booking code for your Priority Access Ticket.
@@ -64,7 +68,7 @@ const props = defineProps<Props>()
                     <div class="border rounded-lg p-4">
                         <h3 class="font-semibold mb-3">Event: {{ event.name }}</h3>
                         <div class="space-y-2">
-                            <p class="text-sm text-gray-600">Reserved Seats:</p>
+                            <p class="text-sm text-muted-foreground">Reserved Seats:</p>
                             <ul class="space-y-1">
                                 <li v-for="booking in bookings" :key="booking.id" class="text-sm">
                                     • {{ booking.name }} - Block {{ booking.seat.block }}, Row {{ booking.seat.row }}, Seat {{ booking.seat.label }}

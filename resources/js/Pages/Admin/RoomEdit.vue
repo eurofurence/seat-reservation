@@ -54,7 +54,7 @@ const submit = () => {
               placeholder="Enter room name"
               :disabled="form.processing"
             />
-            <div v-if="form.errors.name" class="text-red-500 text-sm mt-1">
+            <div v-if="form.errors.name" class="text-red-500 dark:text-red-400 text-sm mt-1">
               {{ form.errors.name }}
             </div>
           </div>

@@ -92,15 +92,15 @@ const getEventStatus = (event: EventItem) => {
   const reservationEnd = dayjs(event.reservation_ends_at)
 
   if (now.isAfter(eventStart)) {
-    return { text: 'Completed', class: 'bg-gray-100 text-gray-800' }
+    return { text: 'Completed', class: 'bg-muted text-foreground' }
   }
   if (event.reservation_ends_at && now.isAfter(reservationEnd)) {
-    return { text: 'Locked', class: 'bg-orange-100 text-orange-800' }
+    return { text: 'Locked', class: 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300' }
   }
   if (event.booking_starts_at && now.isBefore(dayjs(event.booking_starts_at))) {
-    return { text: 'Not Yet Open', class: 'bg-blue-100 text-blue-800' }
+    return { text: 'Not Yet Open', class: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300' }
   }
-  return { text: 'Active', class: 'bg-green-100 text-green-800' }
+  return { text: 'Active', class: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' }
 }
 </script>
 
@@ -168,40 +168,40 @@ const getEventStatus = (event: EventItem) => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="event in events" :key="event.id" class="border-b hover:bg-gray-50">
+            <tr v-for="event in events" :key="event.id" class="border-b hover:bg-accent">
               <td class="p-4">
                 <div>
                   <div class="font-medium">{{ event.name }}</div>
-                  <div class="text-sm text-gray-500" v-if="event.max_tickets">
+                  <div class="text-sm text-muted-foreground" v-if="event.max_tickets">
                     Max {{ event.max_tickets }} tickets
                   </div>
                 </div>
               </td>
               <td class="p-4">
                 <div class="flex items-center">
-                  <MapPin class="h-4 w-4 mr-1 text-gray-400" />
+                  <MapPin class="h-4 w-4 mr-1 text-muted-foreground" />
                   {{ event.room?.name }}
                 </div>
               </td>
               <td class="p-4">
                 <div class="space-y-1">
                   <div class="flex items-center text-sm" v-if="event.starts_at">
-                    <Calendar class="h-4 w-4 mr-1 text-gray-400" />
+                    <Calendar class="h-4 w-4 mr-1 text-muted-foreground" />
                     {{ fmt(event.starts_at, 'MMM D, YYYY HH:mm') }}
                   </div>
-                  <div class="flex items-center text-sm text-gray-500" v-if="event.booking_starts_at">
-                    <Clock class="h-4 w-4 mr-1 text-gray-400" />
+                  <div class="flex items-center text-sm text-muted-foreground" v-if="event.booking_starts_at">
+                    <Clock class="h-4 w-4 mr-1 text-muted-foreground" />
                     Booking opens {{ fmt(event.booking_starts_at, 'MMM D, HH:mm') }}
                   </div>
-                  <div class="flex items-center text-sm text-gray-500" v-if="event.reservation_ends_at">
-                    <Clock class="h-4 w-4 mr-1 text-gray-400" />
+                  <div class="flex items-center text-sm text-muted-foreground" v-if="event.reservation_ends_at">
+                    <Clock class="h-4 w-4 mr-1 text-muted-foreground" />
                     Reservations until {{ fmt(event.reservation_ends_at, 'MMM D, HH:mm') }}
                   </div>
                 </div>
               </td>
               <td class="p-4">
                 <div class="flex items-center">
-                  <Users class="h-4 w-4 mr-1 text-gray-400" />
+                  <Users class="h-4 w-4 mr-1 text-muted-foreground" />
                   {{ event.bookings_count || 0 }} bookings
                 </div>
               </td>
@@ -238,7 +238,7 @@ const getEventStatus = (event: EventItem) => {
               </td>
             </tr>
             <tr v-if="events.length === 0">
-              <td colspan="6" class="text-center p-8 text-gray-500">
+              <td colspan="6" class="text-center p-8 text-muted-foreground">
                 No events created yet
               </td>
             </tr>

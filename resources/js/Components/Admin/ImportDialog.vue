@@ -102,7 +102,7 @@ const submit = () => {
                         :error="fileInputError || !!form.errors.file"
                         class="mt-1"
                     />
-                    <p v-if="form.errors.file" class="mt-1 text-sm text-red-600">{{ form.errors.file }}</p>
+                    <p v-if="form.errors.file" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.file }}</p>
                 </div>
             </div>
             <DialogFooter>
