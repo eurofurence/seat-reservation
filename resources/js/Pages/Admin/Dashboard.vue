@@ -113,8 +113,8 @@ usePoll(5000, {}, {
           <CardTitle>Quick Booking Lookup</CardTitle>
         </CardHeader>
         <CardContent>
-          <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
-            <p class="text-sm text-blue-800">
+          <div class="mb-4 p-3 rounded-md border border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300">
+            <p class="text-sm">
               Enter a booking code to open the event page and highlight the specific booking in the table.
               This lookup does <strong>not</strong> mark the PAT as handed out - you must still check the pickup box manually.
             </p>
@@ -138,7 +138,7 @@ usePoll(5000, {}, {
                   Lookup
                 </Button>
               </div>
-              <p v-if="bookingCodeForm.errors.booking_code" class="text-sm text-red-500 mt-1">
+              <p v-if="bookingCodeForm.errors.booking_code" class="text-sm text-red-500 dark:text-red-400 mt-1">
                 {{ bookingCodeForm.errors.booking_code }}
               </p>
             </div>
@@ -174,13 +174,13 @@ usePoll(5000, {}, {
                 <tr
                   v-for="booking in recentBookings"
                   :key="booking.id"
-                  class="border-b hover:bg-gray-50 transition-colors"
+                  class="border-b hover:bg-accent transition-colors"
                 >
                   <td class="p-2">
                     <BookingIdentityCell :booking="booking" />
                   </td>
                   <td class="p-2">
-                    <span v-if="booking.booking_code" class="text-sm font-mono bg-gray-100 px-1.5 py-0.5 rounded">{{ booking.booking_code }}</span>
+                    <span v-if="booking.booking_code" class="text-sm font-mono bg-muted px-1.5 py-0.5 rounded">{{ booking.booking_code }}</span>
                     <span v-else class="text-xs text-muted-foreground">—</span>
                   </td>
                   <td class="p-2">
@@ -191,7 +191,7 @@ usePoll(5000, {}, {
                     <div class="text-xs">{{ fmt(booking.created_at, 'MMM D, HH:mm') }}</div>
                   </td>
                   <td class="p-2">
-                    <Badge v-if="booking.picked_up_at" class="bg-green-100 text-green-800">
+                    <Badge v-if="booking.picked_up_at" class="bg-green-100 dark:bg-green-950/25 text-green-800 dark:text-green-200">
                       <CheckCircle class="h-3 w-3 mr-1" />
                       Picked Up
                     </Badge>

@@ -162,7 +162,7 @@ const handleBookedSeatClick = (seat: Seat) => {
 // Registration status computed property
 const registrationStatus = computed(() => {
     if (!props.event.reservation_ends_at) {
-        return { isOpen: true, status: 'Open', color: 'text-emerald-600' }
+        return { isOpen: true, status: 'Open', color: 'text-emerald-600 dark:text-emerald-400' }
     }
 
     const reservationEnd = dayjs(props.event.reservation_ends_at)
@@ -171,7 +171,7 @@ const registrationStatus = computed(() => {
     return {
         isOpen,
         status: isOpen ? 'Open' : 'Closed',
-        color: isOpen ? 'text-emerald-600' : 'text-red-600'
+        color: isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
     }
 })
 
@@ -371,7 +371,7 @@ const navigateToPage = (linkUrl: string) => {
     <div>
         <!-- Registration Status -->
         <div class="mb-4">
-            <div class="flex items-center justify-between p-4 rounded-lg border" :class="registrationStatus.isOpen ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'">
+            <div class="flex items-center justify-between p-4 rounded-lg border" :class="registrationStatus.isOpen ? 'border-emerald-500/30 bg-emerald-500/15' : 'border-red-500/30 bg-red-500/15'">
                 <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">
                         <div class="w-3 h-3 rounded-full" :class="registrationStatus.isOpen ? 'bg-emerald-500' : 'bg-red-500'"></div>
@@ -473,10 +473,10 @@ const navigateToPage = (linkUrl: string) => {
                 <CardContent>
                     <div class="space-y-6">
                         <!-- Manual Booking Form -->
-                        <div v-if="selectedSeats.length > 0" class="border rounded-lg p-4 bg-blue-50">
+                        <div v-if="selectedSeats.length > 0" class="rounded-lg p-4 border border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300">
                             <div class="flex items-center gap-2 mb-3">
-                                <UserPlus class="h-4 w-4 text-blue-600" />
-                                <h3 class="font-medium text-blue-900">Manual Booking</h3>
+                                <UserPlus class="h-4 w-4" />
+                                <h3 class="font-medium">Manual Booking</h3>
                             </div>
 
                             <!-- Selected Seats Display -->
@@ -541,7 +541,7 @@ const navigateToPage = (linkUrl: string) => {
                                 <h3 class="font-medium">Current Bookings ({{ bookings.data.length }}{{ bookings.total && bookings.total !== bookings.data.length ? ` of ${bookings.total}` : '' }})</h3>
                                 <div class="flex items-center gap-2">
                                     <!-- Show booking code filter indicator -->
-                                    <div v-if="props.bookingcode" class="flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded text-sm font-medium">
+                                    <div v-if="props.bookingcode" class="flex items-center px-3 py-1 bg-blue-100 dark:bg-blue-950/25 text-blue-800 dark:text-blue-200 rounded text-sm font-medium">
                                         Code: {{ props.bookingcode }}
                                     </div>
                                     <div class="w-64 relative">
@@ -551,12 +551,12 @@ const navigateToPage = (linkUrl: string) => {
                                             :placeholder="props.bookingcode ? 'Filtered by booking code' : 'Search by name, seat, or comment...'"
                                             :disabled="!!props.bookingcode"
                                             class="h-8 text-sm pr-8"
-                                            :class="{ 'bg-gray-50': props.bookingcode }"
+                                            :class="{ 'bg-muted': props.bookingcode }"
                                         />
                                         <button
                                             v-if="searchQuery || props.bookingcode || props.booking_id"
                                             @click="clearSearch"
-                                            class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                            class="absolute right-2 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                             :title="props.bookingcode ? 'Clear booking code filter' : (props.booking_id && !searchQuery ? 'Clear highlighted booking' : 'Clear search')"
                                         >
                                             <X class="h-3 w-3" />
@@ -567,7 +567,7 @@ const navigateToPage = (linkUrl: string) => {
                             <!-- Simple Booking Table -->
                         <div class="overflow-x-auto">
                             <Table>
-                                <thead class="sticky top-0 bg-white">
+                                <thead class="sticky top-0 bg-card">
                                 <tr class="border-b">
                                     <th class="text-left p-2 text-xs">Name</th>
                                     <th class="text-left p-2 text-xs">Code</th>
@@ -583,15 +583,15 @@ const navigateToPage = (linkUrl: string) => {
                                     :key="booking.id"
                                     :id="`booking-${booking.id}`"
                                     :class="[
-                                        'border-b hover:bg-gray-50 transition-colors',
-                                        { 'bg-blue-100 border-blue-300': props.booking_id && parseInt(String(props.booking_id)) === booking.id }
+                                        'border-b hover:bg-accent transition-colors',
+                                        { 'bg-blue-100 dark:bg-blue-950/25 border-blue-300 dark:border-blue-900': props.booking_id && parseInt(String(props.booking_id)) === booking.id }
                                     ]"
                                 >
                                     <td class="p-2">
                                         <BookingIdentityCell :booking="booking">
                                             <Popover v-if="booking.comment">
                                                 <PopoverTrigger>
-                                                    <Info class="h-3 w-3 text-blue-500 hover:text-blue-700 cursor-pointer" />
+                                                    <Info class="h-3 w-3 text-blue-500 dark:text-blue-400 hover:text-blue-700 cursor-pointer" />
                                                 </PopoverTrigger>
                                                 <PopoverContent class="w-80">
                                                     <div class="space-y-2">
@@ -603,7 +603,7 @@ const navigateToPage = (linkUrl: string) => {
                                         </BookingIdentityCell>
                                     </td>
                                     <td class="p-2">
-                                        <span v-if="booking.booking_code" class="text-sm font-mono bg-gray-100 px-1.5 py-0.5 rounded">{{ booking.booking_code }}</span>
+                                        <span v-if="booking.booking_code" class="text-sm font-mono bg-muted px-1.5 py-0.5 rounded">{{ booking.booking_code }}</span>
                                         <span v-else class="text-xs text-muted-foreground">—</span>
                                     </td>
                                     <td class="p-2">
@@ -635,7 +635,7 @@ const navigateToPage = (linkUrl: string) => {
                                                 @click="openDeleteModal(booking)"
                                                 variant="ghost"
                                                 size="sm"
-                                                class="h-7 w-7 p-0 text-red-600 hover:text-red-700"
+                                                class="h-7 w-7 p-0 text-red-600 dark:text-red-400 hover:text-red-700"
                                             >
                                                 <Trash2 class="h-3 w-3" />
                                             </Button>
@@ -663,7 +663,7 @@ const navigateToPage = (linkUrl: string) => {
                                             v-html="link.label"
                                             :class="[
                                                 'text-xs px-2',
-                                                link.active && 'shadow-inner bg-gray-200 font-semibold'
+                                                link.active && 'shadow-inner bg-muted font-semibold'
                                             ]"
                                         />
                                         <span v-else class="px-2 py-1 text-xs text-muted-foreground" v-html="link.label"/>

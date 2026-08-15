@@ -174,7 +174,7 @@ const cancelDelete = () => {
           <DialogTitle>Delete Room</DialogTitle>
         </DialogHeader>
         <div class="space-y-4">
-          <p class="text-sm text-gray-600">
+          <p class="text-sm text-muted-foreground">
             Are you sure you want to delete the room <strong>"{{ roomToDelete?.name }}"</strong>? 
             This action cannot be undone and will also delete all blocks, rows, and seats in this room.
           </p>

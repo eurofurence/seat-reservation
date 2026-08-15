@@ -45,7 +45,7 @@ const remove = () => {
                 <p class="text-sm text-muted-foreground">
                     Are you sure you want to delete this booking?
                 </p>
-                <div v-if="booking" class="mt-4 p-3 bg-gray-50 rounded-md">
+                <div v-if="booking" class="mt-4 p-3 bg-muted rounded-md">
                     <div class="text-sm">
                         <div><strong>Name:</strong> {{ displayName }}</div>
                         <div><strong>Seat:</strong> {{ seatInfo }}</div>

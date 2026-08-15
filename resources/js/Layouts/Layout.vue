@@ -13,7 +13,7 @@ const viewportMeta = ref({
 </script>
 
 <template>
-  <div class="layout-container">
+  <div class="layout-container bg-background text-foreground">
     <slot></slot>
     <AppFooter class="pb-24 lg:pb-4" />
     <ToastProvider />

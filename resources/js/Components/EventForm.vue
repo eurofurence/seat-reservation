@@ -84,7 +84,7 @@ const cancel = () => {
         placeholder="Enter event name"
         :class="{ 'border-red-500': form.errors.name }"
       />
-      <span v-if="form.errors.name" class="text-sm text-red-500">{{ form.errors.name }}</span>
+      <span v-if="form.errors.name" class="text-sm text-red-500 dark:text-red-400">{{ form.errors.name }}</span>
     </div>
 
     <div>
@@ -102,7 +102,7 @@ const cancel = () => {
       <span v-if="roomLocked" class="text-sm text-muted-foreground">
         The room cannot be changed because this event already has bookings.
       </span>
-      <span v-if="form.errors.room_id" class="text-sm text-red-500">{{ form.errors.room_id }}</span>
+      <span v-if="form.errors.room_id" class="text-sm text-red-500 dark:text-red-400">{{ form.errors.room_id }}</span>
     </div>
 
     <TimezoneNote />
@@ -135,7 +135,7 @@ const cancel = () => {
         placeholder="Leave empty for unlimited"
         :class="{ 'border-red-500': form.errors.max_tickets }"
       />
-      <span v-if="form.errors.max_tickets" class="text-sm text-red-500">{{ form.errors.max_tickets }}</span>
+      <span v-if="form.errors.max_tickets" class="text-sm text-red-500 dark:text-red-400">{{ form.errors.max_tickets }}</span>
     </div>
 
     <div class="flex justify-end gap-2 pt-4">

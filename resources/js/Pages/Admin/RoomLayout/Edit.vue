@@ -625,7 +625,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
          rebuilds the seats and deletes every booking for this room. -->
     <div
       v-if="hasBookings"
-      class="mb-6 flex items-start gap-3 rounded-md border border-red-300 bg-red-50 p-4 text-red-800"
+      class="mb-6 flex items-start gap-3 rounded-md border border-red-500/30 bg-red-500/15 p-4 text-red-700 dark:text-red-300"
     >
       <TriangleAlert class="w-5 h-5 shrink-0 mt-0.5" />
       <div class="text-sm">
@@ -658,7 +658,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
             <div
               v-for="(stageBlock, index) in form.stageBlocks"
               :key="stageBlock.id"
-              class="border border-gray-200 rounded-lg p-3"
+              class="border border-border rounded-lg p-3"
               :class="{ 'ring-2 ring-inset ring-red-500': selectedBlock?.id === stageBlock.id && selectedBlockType === 'stage' }"
             >
               <div @click="selectBlock(stageBlock, 'stage')" class="cursor-pointer">
@@ -682,7 +682,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </Button>
                 </div>
 
-                <p class="text-xs text-gray-400 mt-2 mb-1">Grid cells this block occupies (width × height)</p>
+                <p class="text-xs text-muted-foreground mt-2 mb-1">Grid cells this block occupies (width × height)</p>
                 <div class="flex gap-4" @click.stop>
                   <div class="flex items-center gap-2">
                     <Label class="text-xs">Width</Label>
@@ -694,9 +694,9 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </div>
                 </div>
 
-                <div class="text-xs text-gray-500 mt-2">
-                  <span v-if="isPlaced(stageBlock)" class="text-green-600">• Placed ({{ stageBlock.position_y }}, {{ stageBlock.position_x }})</span>
-                  <span v-else class="text-orange-600">• Not placed</span>
+                <div class="text-xs text-muted-foreground mt-2">
+                  <span v-if="isPlaced(stageBlock)" class="text-green-600 dark:text-green-400">• Placed ({{ stageBlock.position_y }}, {{ stageBlock.position_x }})</span>
+                  <span v-else class="text-orange-600 dark:text-orange-400">• Not placed</span>
                 </div>
               </div>
             </div>
@@ -719,7 +719,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
             <template v-for="(marker, index) in form.markerBlocks" :key="marker.id">
               <div
                 v-if="marker.type === 'entrance'"
-                class="border border-gray-200 rounded-lg p-3"
+                class="border border-border rounded-lg p-3"
                 :class="{ 'ring-2 ring-inset ring-amber-500': selectedBlockType === 'marker' && selectedBlock?.markerIndex === index }"
                 @click="selectBlock({ ...marker, markerIndex: index }, 'marker')"
               >
@@ -750,7 +750,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                       :value="marker.orientation"
                       @click.stop
                       @change="setEntranceOrientation(marker, ($event.target as HTMLSelectElement).value as Orientation)"
-                      class="text-xs h-7 border border-gray-300 rounded px-2 flex-1"
+                      class="text-xs h-7 border border-border rounded px-2 flex-1"
                     >
                       <option value="row">Full row (horizontal)</option>
                       <option value="column">Full column (vertical)</option>
@@ -771,16 +771,16 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </div>
                 </div>
 
-                <div class="text-xs text-gray-500">
-                  <span v-if="getMarkerPlacementStatus(marker)" class="text-green-600">
+                <div class="text-xs text-muted-foreground">
+                  <span v-if="getMarkerPlacementStatus(marker)" class="text-green-600 dark:text-green-400">
                     <template v-if="marker.orientation === 'column'">• Column {{ marker.position_x }}</template>
                     <template v-else>• Row {{ marker.position_y }}</template>
                   </span>
-                  <span v-else class="text-orange-600">• Not placed</span>
+                  <span v-else class="text-orange-600 dark:text-orange-400">• Not placed</span>
                 </div>
               </div>
             </template>
-            <p v-if="!form.markerBlocks.some(m => m.type === 'entrance')" class="text-xs text-gray-400">
+            <p v-if="!form.markerBlocks.some(m => m.type === 'entrance')" class="text-xs text-muted-foreground">
               No entrances yet. Add an entrance row or column.
             </p>
           </div>
@@ -802,7 +802,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
             <template v-for="(marker, index) in form.markerBlocks" :key="marker.id">
               <div
                 v-if="marker.type === 'comment'"
-                class="border border-gray-200 rounded-lg p-3"
+                class="border border-border rounded-lg p-3"
                 :class="{ 'ring-2 ring-inset ring-amber-500': selectedBlockType === 'marker' && selectedBlock?.markerIndex === index }"
                 @click="selectBlock({ ...marker, markerIndex: index }, 'marker')"
               >
@@ -826,7 +826,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </Button>
                 </div>
 
-                <p class="text-xs text-gray-400 mb-1">Grid cells this block occupies (width × height)</p>
+                <p class="text-xs text-muted-foreground mb-1">Grid cells this block occupies (width × height)</p>
                 <div class="flex gap-4 mb-2" @click.stop>
                   <div class="flex items-center gap-2">
                     <Label class="text-xs">Width</Label>
@@ -838,13 +838,13 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </div>
                 </div>
 
-                <div class="text-xs text-gray-500">
-                  <span v-if="getMarkerPlacementStatus(marker)" class="text-green-600">• Placed ({{ marker.position_y }}, {{ marker.position_x }})</span>
-                  <span v-else class="text-orange-600">• Not placed</span>
+                <div class="text-xs text-muted-foreground">
+                  <span v-if="getMarkerPlacementStatus(marker)" class="text-green-600 dark:text-green-400">• Placed ({{ marker.position_y }}, {{ marker.position_x }})</span>
+                  <span v-else class="text-orange-600 dark:text-orange-400">• Not placed</span>
                 </div>
               </div>
             </template>
-            <p v-if="!form.markerBlocks.some(m => m.type === 'comment')" class="text-xs text-gray-400">
+            <p v-if="!form.markerBlocks.some(m => m.type === 'comment')" class="text-xs text-muted-foreground">
               No comments yet. Add a comment note.
             </p>
           </div>
@@ -866,18 +866,18 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
             <div
               v-for="block in form.blocks"
               :key="block.id"
-              class="border border-gray-200 rounded-lg overflow-hidden"
+              class="border border-border rounded-lg overflow-hidden"
               :class="{ 'ring-2 ring-inset ring-blue-500': selectedBlock?.id === block.id && selectedBlockType === 'seating' }"
             >
               <!-- Block Header -->
               <div
                 @click="selectBlock(block, 'seating')"
-                class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-50"
+                class="flex items-center justify-between p-3 cursor-pointer hover:bg-accent"
               >
                 <div class="flex items-center space-x-3 flex-1">
                   <button
                     @click.stop="toggleBlockExpanded(block.id)"
-                    class="text-gray-500 hover:text-gray-700"
+                    class="text-muted-foreground hover:text-foreground"
                   >
                     <span v-if="isBlockExpanded(block.id)">▼</span>
                     <span v-else>▶</span>
@@ -889,10 +889,10 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                       class="text-sm mt-1"
                       @click.stop
                     />
-                    <div class="text-xs text-gray-500 mt-1">
+                    <div class="text-xs text-muted-foreground mt-1">
                       {{ getTotalSeats(block.rows) }} seats • {{ block.rows.length }} rows
-                      <span v-if="isPlaced(block)" class="text-green-600">• Placed ({{ block.position_y }}, {{ block.position_x }})</span>
-                      <span v-else class="text-orange-600">• Not placed</span>
+                      <span v-if="isPlaced(block)" class="text-green-600 dark:text-green-400">• Placed ({{ block.position_y }}, {{ block.position_x }})</span>
+                      <span v-else class="text-orange-600 dark:text-orange-400">• Not placed</span>
                     </div>
                   </div>
                 </div>
@@ -919,8 +919,8 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                 </div>
               </div>
 
-              <div v-if="isBlockExpanded(block.id)" class="border-t bg-gray-50 p-3">
-                <p class="text-xs text-gray-400 mb-1">Grid cells this block occupies (width × height)</p>
+              <div v-if="isBlockExpanded(block.id)" class="border-t bg-muted p-3">
+                <p class="text-xs text-muted-foreground mb-1">Grid cells this block occupies (width × height)</p>
                 <div class="flex gap-4 mb-3">
                   <div class="flex items-center gap-2">
                     <Label class="text-xs">Width</Label>
@@ -932,7 +932,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   </div>
                 </div>
 
-                <p class="text-xs text-gray-400 mb-1">Number of seats per row, and how they're aligned within the block</p>
+                <p class="text-xs text-muted-foreground mb-1">Number of seats per row, and how they're aligned within the block</p>
                 <div class="flex justify-between items-center mb-2">
                   <Label class="text-xs">Row Configuration ({{ block.rows.length }} rows)</Label>
                   <div class="flex gap-1">
@@ -961,7 +961,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                   <div
                     v-for="row in block.rows"
                     :key="row.rowNumber"
-                    class="flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded text-xs"
+                    class="flex items-center gap-2 px-3 py-2 bg-card border border-border rounded text-xs"
                   >
                     <span class="font-medium w-12">Row {{ row.rowNumber }}</span>
 
@@ -975,21 +975,21 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
 
                     <select
                       v-model="row.alignment"
-                      class="text-xs h-7 border border-gray-300 rounded px-2 flex-1"
+                      class="text-xs h-7 border border-border rounded px-2 flex-1"
                     >
                       <option value="left">Left</option>
                       <option value="center">Center</option>
                       <option value="right">Right</option>
                     </select>
 
-                    <span class="text-gray-500 w-16">{{ row.seatCount }} seats</span>
+                    <span class="text-muted-foreground w-16">{{ row.seatCount }} seats</span>
 
                     <Button
                       size="sm"
                       variant="ghost"
                       @click="removeSpecificRow(block, row.rowNumber)"
                       :disabled="block.rows.length <= 1"
-                      class="text-xs px-1 py-0 h-6 w-6 text-red-600 hover:bg-red-50 shrink-0"
+                      class="text-xs px-1 py-0 h-6 w-6 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
                       title="Delete this row"
                     >
                       ×
@@ -1009,14 +1009,14 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
             <h3 class="font-semibold text-center text-lg mb-2">
               Room Layout Grid
             </h3>
-            <div class="text-center text-sm text-gray-600 mb-4">
+            <div class="text-center text-sm text-muted-foreground mb-4">
               Click empty cells to place selected blocks
             </div>
           </div>
 
           <!-- Layout Table -->
           <div class="overflow-auto">
-            <table class="layout-table w-full border-collapse border border-gray-300">
+            <table class="layout-table w-full border-collapse border border-border">
               <tbody>
                 <tr v-for="(row, rowIndex) in layoutGrid" :key="rowIndex" class="layout-row">
                   <template v-for="(cell, colIndex) in row" :key="colIndex">
@@ -1024,17 +1024,17 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
                     v-if="cell?.type !== 'covered'"
                     :colspan="cell?.gridColSpan || 1"
                     :rowspan="cell?.gridRowSpan || 1"
-                    class="layout-cell border border-gray-300 w-24 p-1 relative"
+                    class="layout-cell border border-border w-24 p-1 relative"
                     :class="{
-                      'bg-gray-50': cell === null,
-                      'bg-red-100': cell?.type === 'stage',
-                      'bg-blue-50': cell?.type === 'seating',
-                      'bg-amber-50': cell?.type === 'entrance',
-                      'bg-yellow-50': cell?.type === 'comment'
+                      'bg-muted': cell === null,
+                      'bg-red-100 dark:bg-red-900/30': cell?.type === 'stage',
+                      'bg-blue-50 dark:bg-blue-950/40': cell?.type === 'seating',
+                      'bg-amber-50 dark:bg-amber-950/40': cell?.type === 'entrance',
+                      'bg-yellow-50 dark:bg-yellow-950/40': cell?.type === 'comment'
                     }"
                     @click="handleCellClick(rowIndex, colIndex)"
                   >
-                    <div v-if="cell === null" class="w-full h-full flex items-center justify-center text-gray-400 text-xs">
+                    <div v-if="cell === null" class="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
                       {{ rowIndex }},{{ colIndex }}
                     </div>
 
@@ -1048,15 +1048,15 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
 
                     <div
                       v-else-if="cell.type === 'seating'"
-                      :class="[CELL_BASE, 'bg-white border-gray-400', { 'ring-2 ring-blue-500 bg-blue-50': selectedBlock?.id === cell.id && selectedBlockType === 'seating' }]"
+                      :class="[CELL_BASE, 'bg-card border-border', { 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950/40': selectedBlock?.id === cell.id && selectedBlockType === 'seating' }]"
                       @click.stop="selectBlock(cell, 'seating')"
                     >
                       <div class="font-medium text-xs mb-1 px-1">{{ cell.name }}</div>
 
                       <component :is="getOrientationArrow(cell.rotation)" class="w-5 h-5 mb-1" />
 
-                      <div class="text-xs text-gray-600">{{ getTotalSeats(cell.rows) }} seats</div>
-                      <div class="text-xs text-gray-500">{{ cell.rows?.length || 0 }} rows</div>
+                      <div class="text-xs text-muted-foreground">{{ getTotalSeats(cell.rows) }} seats</div>
+                      <div class="text-xs text-muted-foreground">{{ cell.rows?.length || 0 }} rows</div>
                     </div>
 
                     <div
@@ -1070,7 +1070,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
 
                     <div
                       v-else-if="cell.type === 'comment'"
-                      :class="[CELL_BASE, 'bg-yellow-100 text-yellow-900 border-yellow-400 p-1', { 'ring-2 ring-amber-400': selectedBlockType === 'marker' && selectedBlock?.markerIndex === cell.markerIndex }]"
+                      :class="[CELL_BASE, 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-900 dark:text-yellow-300 border-yellow-400 p-1', { 'ring-2 ring-amber-400': selectedBlockType === 'marker' && selectedBlock?.markerIndex === cell.markerIndex }]"
                       @click.stop="selectBlock({ ...cell }, 'marker')"
                     >
                       <div class="text-xs whitespace-normal break-words">{{ cell.name }}</div>
@@ -1083,18 +1083,18 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
           </div>
 
           <!-- Grid Legend -->
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-gray-500">
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span class="flex items-center gap-1.5">
               <span class="inline-block w-3 h-3 rounded-sm bg-red-600"></span>Stages
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="inline-block w-3 h-3 rounded-sm bg-blue-50 border border-gray-400"></span>Seating
+              <span class="inline-block w-3 h-3 rounded-sm bg-blue-50 dark:bg-blue-950/40 border border-border"></span>Seating
             </span>
             <span class="flex items-center gap-1.5">
               <span class="inline-block w-3 h-3 rounded-sm bg-amber-500"></span>Entrances
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="inline-block w-3 h-3 rounded-sm bg-yellow-100 border border-yellow-400"></span>Comments
+              <span class="inline-block w-3 h-3 rounded-sm bg-yellow-100 dark:bg-yellow-900/30 border border-yellow-400"></span>Comments
             </span>
           </div>
         </Card>
@@ -1115,10 +1115,10 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
   </div>
 
   <div v-if="showDeleteBookingsDialog" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-      <h3 class="text-lg font-semibold mb-2 text-red-700">Delete all bookings?</h3>
+    <div class="bg-card p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+      <h3 class="text-lg font-semibold mb-2 text-red-700 dark:text-red-300">Delete all bookings?</h3>
 
-      <p class="text-sm text-gray-700 mb-4">
+      <p class="text-sm text-foreground mb-4">
         This room has {{ bookingsCount }} booking{{ bookingsCount === 1 ? '' : 's' }}.
         Saving the room layout will permanently delete every booking associated with this
         room. This cannot be undone.
@@ -1153,7 +1153,7 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
   </div>
 
   <div v-if="showNewBlockDialog" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
+    <div class="bg-card p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
       <h3 class="text-lg font-semibold mb-4">Create New Seating Block</h3>
 
       <div class="mb-4">
@@ -1168,11 +1168,11 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
         />
       </div>
 
-      <div class="text-sm text-gray-600 mb-4">
+      <div class="text-sm text-muted-foreground mb-4">
         <span v-if="nextFreeCell.x !== -1">
           The new block will be placed at the first free cell ({{ nextFreeCell.y }}, {{ nextFreeCell.x }}).
         </span>
-        <span v-else class="text-orange-600">
+        <span v-else class="text-orange-600 dark:text-orange-400">
           The grid is full. The new block will be created but left unplaced. Free up a cell to place it.
         </span>
       </div>
@@ -1218,6 +1218,10 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
 
 .layout-cell:hover {
   background-color: #f0f9ff !important;
+}
+
+.dark .layout-cell:hover {
+  background-color: #0c1a2b !important;
 }
 
 .layout-cell > div.cursor-pointer {
