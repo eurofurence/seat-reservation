@@ -19,6 +19,7 @@ class EventController extends Controller
             })
             ->where('starts_at', '>', now())
             ->select('id', 'room_id', 'name', 'starts_at', 'reservation_ends_at', 'booking_starts_at', 'tickets', 'max_tickets')
+            ->withCount('bookings')
             ->orderBy('starts_at')
             ->get();
 
