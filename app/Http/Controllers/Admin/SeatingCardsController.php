@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Booking\RoomLayoutLoader;
 use App\Http\Controllers\Controller;
 use App\Models\Block;
 use App\Models\Booking;
@@ -14,7 +15,7 @@ use Mpdf\Mpdf;
 
 class SeatingCardsController extends Controller
 {
-    public function __invoke($id)
+    public function __invoke($id, RoomLayoutLoader $layout)
     {
         $event = Event::with('room')->findOrFail($id);
 
@@ -68,20 +69,7 @@ class SeatingCardsController extends Controller
             $bookedSeatIds = array_fill_keys($bookings->pluck('seat.id')->all(), true);
 
             $room = $event->room;
-            $masterBlocks = $room->blocks()
-                ->select('id', 'room_id', 'name', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan')
-                ->with(['rows' => function ($query) {
-                    $query->select('id', 'block_id', 'order', 'alignment')
-                        ->orderBy('order')
-                        ->with(['seats:id,row_id,number']);
-                }])
-                ->get();
-            $masterStageBlocks = $room->stageBlocks()
-                ->select('id', 'room_id', 'name', 'position_x', 'position_y', 'colspan', 'rowspan')
-                ->get();
-            $masterMarkerBlocks = $room->markerBlocks()
-                ->select('id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan')
-                ->get();
+            ['seating' => $masterBlocks, 'stage' => $masterStageBlocks, 'marker' => $masterMarkerBlocks] = $layout->blockGroups($room);
 
             // mPDF configuration with custom Zhurzh font
             $mpdf = new Mpdf([
@@ -145,12 +133,16 @@ class SeatingCardsController extends Controller
                 ])->render();
             }
 
-            // Write each pre-rendered page to the PDF.
+            // Import the card frame once, then stamp it on every page as a shared template.
+            $mpdf->setSourceFile(resource_path('assets/images/seating_card_frame.pdf'));
+            $frameTemplate = $mpdf->importPage(1);
+
             foreach ($pages as $index => $html) {
                 if ($index > 0) {
                     $mpdf->AddPage();
                 }
 
+                $mpdf->useTemplate($frameTemplate, 0, 0, 297, 210);
                 $mpdf->WriteHTML($html);
             }
 
