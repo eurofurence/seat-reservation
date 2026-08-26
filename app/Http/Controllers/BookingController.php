@@ -262,12 +262,6 @@ class BookingController extends Controller
 
         ['seating' => $blocks, 'stage' => $stageBlocks, 'marker' => $markerBlocks] = $layout->blockGroups($event->room);
 
-        $booking->load([
-            'seat:id,row_id,label,number',
-            'seat.row:id,block_id,name',
-            'seat.row.block:id,name',
-        ]);
-
         // Split this event's booked seats into the user's own (for highlighting) and everyone else's
         $userId = auth()->id();
         [$ownBookings, $otherBookings] = Booking::where('event_id', $event->id)

@@ -23,8 +23,13 @@ const emit = defineEmits<{
   'seat-leave': []
 }>()
 
+const bookedSet = computed(() => new Set(props.bookedSeats))
+const reservedSet = computed(() => new Set(props.reservedSeats))
+const selectedSet = computed(() => new Set(props.selectedSeats))
+const previewSet = computed(() => new Set(props.previewSeats))
+
 const getSeatStatus = (seat: Seat) => {
-  if (props.bookedSeats.includes(seat.id)) {
+  if (bookedSet.value.has(seat.id)) {
     return {
       classes: props.adminMode
         ? 'bg-red-500 border-red-600 text-white hover:bg-red-600 cursor-pointer'
@@ -34,14 +39,14 @@ const getSeatStatus = (seat: Seat) => {
   }
   // Reserved by another guest in the same import batch - blue like a selection, but not
   // truly booked yet and not clickable here (deselect it from that other guest instead).
-  if (props.reservedSeats.includes(seat.id)) {
+  if (reservedSet.value.has(seat.id)) {
     return {
       classes: 'bg-blue-500 border-blue-600 text-white cursor-not-allowed opacity-70',
       disabled: true
     }
   }
 
-  if (props.selectedSeats.includes(seat.id)) {
+  if (selectedSet.value.has(seat.id)) {
     return { classes: 'bg-blue-500 border-blue-600 text-white scale-110', disabled: false }
   }
 
@@ -49,7 +54,7 @@ const getSeatStatus = (seat: Seat) => {
   // were clicked right now (see useImportProposal's fillForward) - lets the admin see the
   // whole group before committing to a single click. Lighter blue than an actual selection
   // (blue-500) so it reads as "about to be selected", not already selected.
-  if (props.previewSeats.includes(seat.id)) {
+  if (previewSet.value.has(seat.id)) {
     return {
       classes: 'bg-blue-300 border-blue-400 text-white scale-110 ring-2 ring-blue-200',
       disabled: false
@@ -60,11 +65,11 @@ const getSeatStatus = (seat: Seat) => {
 }
 
 const handleSeatClick = (seat: Seat) => {
-  if (props.bookedSeats.includes(seat.id)) {
+  if (bookedSet.value.has(seat.id)) {
     if (props.adminMode) emit('booked-seat-click', seat)
     return
   }
-  if (props.reservedSeats.includes(seat.id)) {
+  if (reservedSet.value.has(seat.id)) {
     return
   }
 
