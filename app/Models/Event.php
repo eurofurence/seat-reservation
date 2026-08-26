@@ -61,6 +61,8 @@ class Event extends Model
     }
 
     // Counts how many seats are still bookable.
+    //
+    // An eager-loaded `bookings_count` (withCount('bookings')) is used when present.
     public function calculateTicketsLeft(): int
     {
         $maxTickets = $this->max_tickets ?? $this->tickets ?? 0;
@@ -69,7 +71,7 @@ class Event extends Model
             $maxTickets = $this->room?->totalSeatsCount() ?? 0;
         }
 
-        $bookedTickets = $this->bookings()->count(); // Each booking = 1 ticket
+        $bookedTickets = $this->bookings_count ?? $this->bookings()->count(); // Each booking = 1 ticket
 
         return max(0, $maxTickets - $bookedTickets);
     }
