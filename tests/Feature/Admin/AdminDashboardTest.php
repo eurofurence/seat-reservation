@@ -11,6 +11,7 @@ use App\Models\Seat;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -197,5 +198,63 @@ class AdminDashboardTest extends TestCase
             'event' => $otherEvent->id,
             'bookingcode' => 'B3X',
         ]));
+    }
+
+    #[Test]
+    public function sidebar_events_stay_a_list_when_served_from_a_serializing_cache()
+    {
+        config(['cache.default' => 'file']);
+        Cache::forget(Event::SIDEBAR_CACHE_KEY);
+        Event::factory()->create(['name' => 'Sidebar Event', 'starts_at' => Carbon::now()->addWeek()]);
+
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
+        $cached = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
+
+        $events = $cached->getOriginalContent()->getData()['page']['props']['events'];
+        Cache::forget(Event::SIDEBAR_CACHE_KEY);
+
+        $this->assertIsArray($events);
+        $this->assertTrue(array_is_list($events));
+        $this->assertContains('Sidebar Event', array_column($events, 'name'));
+    }
+
+    #[Test]
+    public function creating_an_event_clears_the_sidebar_cache()
+    {
+        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+
+        Event::factory()->create();
+
+        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+    }
+
+    #[Test]
+    public function updating_an_event_clears_the_sidebar_cache()
+    {
+        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+
+        $this->event->update(['name' => 'Renamed Event']);
+
+        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+    }
+
+    #[Test]
+    public function deleting_an_event_clears_the_sidebar_cache()
+    {
+        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+
+        $this->event->delete();
+
+        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+    }
+
+    #[Test]
+    public function deleting_a_room_clears_the_sidebar_cache_for_its_cascaded_events()
+    {
+        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+
+        $this->event->room->delete();
+
+        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
     }
 }

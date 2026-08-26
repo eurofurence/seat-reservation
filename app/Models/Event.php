@@ -6,10 +6,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Event extends Model
 {
     use HasFactory;
+
+    /** Upcoming events shown in the admin sidebar (see ShareAdminData). */
+    public const SIDEBAR_CACHE_KEY = 'admin.sidebar.events';
 
     protected $guarded = [];
 
@@ -32,6 +36,12 @@ class Event extends Model
         'max_tickets' => 'integer',
         'notifications_sent' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget(self::SIDEBAR_CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::SIDEBAR_CACHE_KEY));
+    }
 
     public function isBookingOpen(): bool
     {
