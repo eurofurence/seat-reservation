@@ -117,16 +117,14 @@ class EventAdminController extends Controller
             ->with('room:id,name,stage_x,stage_y')
             ->findOrFail($id);
 
-        [$room, $blocks, $stageBlocks, $bookedSeats] = $layout->load($event);
-
-        $markerBlocks = $room->markerBlocks()
-            ->select('id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order')
-            ->get();
+        $room = $event->room;
+        ['seating' => $blocks, 'stage' => $stageBlocks, 'marker' => $markerBlocks] = $layout->blockGroups($room);
 
         // Get seat to booking mapping for seat clicks
         $seatBookingMap = Booking::where('event_id', $id)
             ->pluck('id', 'seat_id')
             ->toArray();
+        $bookedSeats = array_keys($seatBookingMap);
 
         // Build bookings query with search
         $bookingsQuery = Booking::where('event_id', $id)

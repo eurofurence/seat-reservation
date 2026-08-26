@@ -25,6 +25,31 @@ class RoomLayoutLoader
     }
 
     /**
+     * The seat-map block groups from a single blocks query, partitioned by type.
+     *
+     * @return array{seating: Collection, stage: Collection, marker: Collection}
+     */
+    public function blockGroups(Room $room): array
+    {
+        $blocks = $room->allBlocks()
+            ->select('id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order')
+            ->with(['rows' => function ($query) {
+                $query->select('id', 'block_id', 'name', 'order', 'alignment')
+                    ->orderBy('order')
+                    ->with(['seats' => function ($q) {
+                        $q->select('id', 'row_id', 'label', 'number')->orderBy('number');
+                    }]);
+            }])
+            ->get();
+
+        return [
+            'seating' => $blocks->where('type', 'seating')->values(),
+            'stage' => $blocks->where('type', 'stage')->values(),
+            'marker' => $blocks->whereIn('type', ['entrance', 'comment'])->values(),
+        ];
+    }
+
+    /**
      * Seating blocks with rows and seats, selecting only the fields the seat map renders.
      */
     public function blocks(Room $room): Collection
