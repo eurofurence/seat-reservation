@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import { Calendar, Home, MapPin, Menu, X, ChevronRight, ArrowLeft } from '@lucide/vue'
 import dayjs, { fmt } from '@/lib/datetime'
 import { Button } from '@/Components/ui/button'
+import AppFooter from '@/Components/AppFooter.vue'
 import ToastProvider from '@/Components/ToastProvider.vue'
 import { cn } from '@/lib/utils.ts'
 
@@ -180,6 +181,7 @@ const navigateTo = (route) => {
         <slot />
       </div>
     </main>
+    <AppFooter class="lg:ml-64" />
 
     <!-- Mobile sidebar overlay -->
     <div

@@ -55,6 +55,8 @@ jobs:
           file: ./Dockerfile
           target: production
           push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            VITE_APP_VERSION=${{ github.event_name == 'release' && github.event.release.tag_name || 'development' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 

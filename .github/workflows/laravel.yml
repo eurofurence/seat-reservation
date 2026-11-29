@@ -174,5 +174,8 @@ jobs:
       - name: Build Assets for Production
         run: npm run build
 
+      - name: Check embedded versions
+        run: npm run test:build-version
+
       - name: Check TypeScript
         run: npm run type-check
