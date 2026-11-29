@@ -112,7 +112,10 @@ docker build --target production -t seat-reservation .
 The production image supplies FrankenPHP and builds its own Composer dependencies
 and frontend assets. `.dockerignore` excludes local dependencies, environment files
 other than `.env.example`, runtime data, and development artifacts from the build
-context. Supply production credentials and configuration at runtime.
+context. Supply production credentials and configuration at runtime. Release builds
+automatically embed the GitHub release's Git tag as the footer version, regardless of
+which published Docker tag is used. Main-branch and local builds display `development`.
+For a versioned manual build, pass `--build-arg VITE_APP_VERSION=v1.2.3`.
 
 ### Useful commands
 
