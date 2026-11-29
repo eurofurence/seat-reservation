@@ -6,6 +6,9 @@ import { test, expect } from '@playwright/test'
 test('admin dashboard loads', async ({ page }) => {
   await page.goto('/admin')
   await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible()
+  await expect(page.getByRole('contentinfo')).toContainText(/Version \S+/)
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'GitHub' }))
+    .toHaveAttribute('href', 'https://github.com/eurofurence/seat-reservation')
 })
 
 test('events index lists the seeded E2E event', async ({ page }) => {

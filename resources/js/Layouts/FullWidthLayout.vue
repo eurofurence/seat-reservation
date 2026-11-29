@@ -1,5 +1,6 @@
 <script setup>
 // Full width layout for components that need the entire viewport
+import AppFooter from '@/Components/AppFooter.vue'
 import ToastProvider from '@/Components/ToastProvider.vue'
 </script>
 
@@ -8,6 +9,7 @@ import ToastProvider from '@/Components/ToastProvider.vue'
     <div class="fullwidth-viewport">
       <slot></slot>
     </div>
+    <AppFooter class="pb-24 lg:pb-4" />
     <ToastProvider />
   </div>
 </template>

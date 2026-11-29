@@ -28,6 +28,20 @@ test('booking window not yet open: layout is browsable with a banner, booked sea
   await expect(page.getByRole('button', { name: 'Continue to Details' }).first()).toBeDisabled()
 })
 
+test('footer is accessible below the mobile seat-selection bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/events')
+  await page.getByRole('link', { name: /E2E Not Open Event/i }).click()
+  const footer = page.getByRole('contentinfo')
+  await expect(footer).toContainText(/Version \S+/)
+  const link = footer.getByRole('link', { name: 'GitHub' })
+  await expect(link).toHaveAttribute('href', 'https://github.com/eurofurence/seat-reservation')
+  await link.scrollIntoViewIfNeeded()
+  await expect(link).toBeInViewport()
+  await expect(link).toBeVisible()
+  await link.click({ trial: true })
+})
+
 test('booking window not yet open: proceeding past seat selection is blocked client-side (server-side guard covered by PHPUnit)', async ({ page }) => {
   await page.goto('/events')
   await page.getByRole('link', { name: /E2E Not Open Event/i }).click()
