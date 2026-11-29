@@ -31,6 +31,7 @@ RUN rm -f composer.lock composer.json && COMPOSER_ALLOW_SUPERUSER=1 composer req
 ######################################################
 FROM node:26-bookworm as vite
 WORKDIR /app
+ARG VITE_APP_VERSION=development
 COPY package.json package-lock.json vite.config.js postcss.config.js ./
 RUN npm install
 COPY ./resources /app/resources

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import AppFooter from '@/Components/AppFooter.vue'
 import ToastProvider from '@/Components/ToastProvider.vue'
 
 // Responsive viewport configuration
@@ -14,6 +15,7 @@ const viewportMeta = ref({
 <template>
   <div class="layout-container">
     <slot></slot>
+    <AppFooter />
     <ToastProvider />
   </div>
 </template>

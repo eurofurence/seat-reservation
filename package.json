@@ -4,6 +4,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "test:build-version": "node --test tests/build-version.test.mjs",
         "type-check": "vue-tsc --noEmit",
         "pretest:e2e": "php artisan e2e:seed",
         "test:e2e": "playwright test",
