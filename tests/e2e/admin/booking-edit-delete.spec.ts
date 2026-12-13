@@ -18,13 +18,39 @@ test('admin edits a booking name and the change is reflected in the table', asyn
 
   await page.locator('button[title="Block A - Row 1 - 4"]').click()
   await page.locator('#guestName').fill('Edit Delete Test')
+
+  let releaseCleanup!: () => void
+  let cleanupStarted!: () => void
+  const cleanupBlocked = new Promise<void>(resolve => { releaseCleanup = resolve })
+  const cleanupRequested = new Promise<void>(resolve => { cleanupStarted = resolve })
+  await page.route('**/admin/events/*', async route => {
+    const request = route.request()
+    if (request.method() === 'GET' && request.headers()['x-inertia'] && !request.redirectedFrom()) {
+      cleanupStarted()
+      await cleanupBlocked
+    }
+    await route.continue()
+  })
+
   await page.getByRole('button', { name: /Book 1 Seat/ }).click()
   await expect(page.getByText('Successfully booked 1 seat for Edit Delete Test')).toBeVisible()
+  await cleanupRequested
 
   const row = page.getByRole('row', { name: /Edit Delete Test/ })
   await row.getByRole('button').first().click()
 
   const dialog = page.getByRole('dialog', { name: 'Edit Booking' })
+  await expect(dialog).toBeVisible()
+  await page.evaluate(() => {
+    document.addEventListener('inertia:finish', event => {
+      if ((event as CustomEvent).detail.visit.method === 'get') {
+        document.documentElement.dataset.cleanupFinished = 'true'
+      }
+    })
+  })
+  releaseCleanup()
+  await expect(page.locator('html')).toHaveAttribute('data-cleanup-finished', 'true')
+  await expect(dialog).toBeVisible()
   await dialog.getByLabel('Name').fill('Edit Delete Test Renamed')
   await dialog.getByRole('button', { name: 'Save Changes' }).click()
 
