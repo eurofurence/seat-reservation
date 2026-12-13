@@ -234,6 +234,7 @@ const clearManualBooking = () => {
     const params: QueryParams = {}
     if (props.search) params.search = props.search
     if (props.booking_id) params.booking_id = props.booking_id
+    if (props.bookings.current_page && props.bookings.current_page > 1) params.page = props.bookings.current_page
 
     router.get(route('admin.events.show', props.event.id), params, {
         preserveState: true,
