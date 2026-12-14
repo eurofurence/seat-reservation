@@ -32,6 +32,7 @@ test('footer is accessible below the mobile seat-selection bar', async ({ page }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/events')
   await page.getByRole('link', { name: /E2E Not Open Event/i }).click()
+  await expect(page).toHaveURL(/\/bookings\/create/)
   const footer = page.getByRole('contentinfo')
   await expect(footer).toContainText(/Version \S+/)
   const link = footer.getByRole('link', { name: 'GitHub' })
