@@ -47,7 +47,7 @@ jobs:
           driver-opts: network=host
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           cache-from: "type=gha"
           cache-to: "type=gha,mode=max"
@@ -59,7 +59,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
       - name: Build and push local
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         if: ${{ github.ref_name == 'main' }}
         with:
           cache-from: "type=gha"
