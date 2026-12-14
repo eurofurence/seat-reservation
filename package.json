@@ -27,7 +27,7 @@
         "vue-tsc": "^3.3.13"
     },
     "dependencies": {
-        "@lucide/vue": "^1.61.0",
+        "@lucide/vue": "^1.90.0",
         "@panzoom/panzoom": "^4.6.2",
         "dayjs": "^1.11.23",
         "reka-ui": "^2.11.0",
