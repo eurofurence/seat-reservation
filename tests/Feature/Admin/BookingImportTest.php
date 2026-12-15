@@ -162,15 +162,88 @@ class BookingImportTest extends TestCase
             'seat_id' => $seatA1->id,
             'name' => 'John Doe',
             'user_id' => $member->id,
+            'type' => 'online',
         ]);
 
-        // An unmatched User ID leaves user_id null rather than failing the import.
+        // An unknown User ID gets a placeholder account, which their first login fills in.
+        $placeholder = User::where('remote_id', 'ext-9999')->firstOrFail();
+        $this->assertSame('Jane Smith', $placeholder->name);
+        $this->assertFalse((bool) $placeholder->is_admin);
+
         $this->assertDatabaseHas('bookings', [
             'event_id' => $event->id,
             'seat_id' => $seatA2->id,
             'name' => 'Jane Smith',
-            'user_id' => null,
+            'user_id' => $placeholder->id,
+            'type' => 'online',
         ]);
+    }
+
+    #[Test]
+    public function a_guest_without_a_user_id_stays_an_admin_booking()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,User ID,Block,Row,Seat\nJohn Doe,,A,1,1\n"),
+        ]);
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]]],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', ['seat_id' => $seatA1->id, 'user_id' => null, 'type' => 'admin']);
+    }
+
+    #[Test]
+    public function a_booking_code_is_stored_in_uppercase()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,ab1,A,1,1\n"),
+        ]);
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]]],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', ['seat_id' => $seatA1->id, 'booking_code' => 'AB1']);
+    }
+
+    #[Test]
+    public function a_booking_code_that_is_not_three_letters_or_digits_is_rejected()
+    {
+        $this->actingAsAdmin();
+        [$room] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,ABCD,A,1,1\n"),
+        ])->assertSessionHas('error', "Row 2: Booking Code must be 3 letters or digits, got 'ABCD'.");
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    #[Test]
+    public function a_booking_code_used_by_another_event_is_rejected()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $otherEvent = $this->createEvent($room);
+        $event = $this->createEvent($room);
+
+        Booking::factory()->create(['event_id' => $otherEvent->id, 'seat_id' => $seatA1->id, 'booking_code' => 'XYZ']);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,xyz,A,1,1\n"),
+        ])->assertSessionHas('error', "Row 2: Booking Code 'XYZ' already belongs to a booking for another event.");
+
+        $this->assertDatabaseCount('bookings', 1);
     }
 
     #[Test]

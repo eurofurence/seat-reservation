@@ -38,7 +38,7 @@ class ImportProposalBuilder
      */
     public function build(Event $event, array $rows): array
     {
-        $error = $this->validateRows($rows);
+        $error = $this->validateRows($event, $rows);
 
         if ($error !== null) {
             return ['error' => $error, 'guests' => []];
@@ -93,7 +93,7 @@ class ImportProposalBuilder
             $userDisplayName = ($row['user display name'] ?? '') !== '' ? mb_substr($row['user display name'], 0, 255) : null;
             // "User ID" is a user's remote_id, resolved to a local account on confirm.
             $remoteUserId = ($row['user id'] ?? '') !== '' ? mb_substr($row['user id'], 0, 255) : null;
-            $bookingCode = ($row['booking code'] ?? '') !== '' ? mb_substr($row['booking code'], 0, 3) : null;
+            $bookingCode = ($row['booking code'] ?? '') !== '' ? strtoupper($row['booking code']) : null;
             $pickedUpAt = $row['_picked_up_at'] ?? null;
             $bookedAt = $row['_booked_at'] ?? null;
             $block = $row['block'];
@@ -449,13 +449,23 @@ class ImportProposalBuilder
      * of Seats). build() runs this first; a global import runs it upfront for every queued
      * event's rows, so a bad row in event 3 fails the whole upload immediately.
      */
-    public function validateRows(array $rows): ?string
+    public function validateRows(Event $event, array $rows): ?string
     {
+        $rowNumberByBookingCode = [];
+
         foreach ($rows as $row) {
             $rowNumber = $row['_row'];
 
             if (mb_substr($row['guest name'], 0, 255) === '') {
                 return "Row {$rowNumber}: Guest Name is required.";
+            }
+
+            $bookingCode = strtoupper($row['booking code'] ?? '');
+            if ($bookingCode !== '') {
+                if (! preg_match('/^[A-Z0-9]{3}$/', $bookingCode)) {
+                    return "Row {$rowNumber}: Booking Code must be 3 letters or digits, got '{$row['booking code']}'.";
+                }
+                $rowNumberByBookingCode[$bookingCode] ??= $rowNumber;
             }
 
             if ($this->filledSeatFieldsCount($row) === 3) {
@@ -469,6 +479,16 @@ class ImportProposalBuilder
             if ($quantityRaw !== '' && (! ctype_digit((string) $quantityRaw) || (int) $quantityRaw < 1)) {
                 return "Row {$rowNumber}: Number of Seats must be a positive whole number, got '{$quantityRaw}'.";
             }
+        }
+
+        // A code is one reservation, and a reservation belongs to one event. The same code
+        // already on this event is fine: that's the same reservation being re-imported.
+        $takenCode = Booking::whereIn('booking_code', array_keys($rowNumberByBookingCode))
+            ->where('event_id', '!=', $event->id)
+            ->value('booking_code');
+
+        if ($takenCode !== null) {
+            return "Row {$rowNumberByBookingCode[$takenCode]}: Booking Code '{$takenCode}' already belongs to a booking for another event.";
         }
 
         return null;

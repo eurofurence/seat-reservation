@@ -144,11 +144,7 @@ class ConfirmImportController extends Controller
                         'guest_name' => $newName,
                         'comment' => $newComment,
                         'seat_ids' => $toAdd,
-                        // From the trusted session proposal; the posted payload never carries these.
-                        'remote_user_id' => $sessionProposal[$index]['remote_user_id'] ?? null,
-                        'booking_code' => $sessionProposal[$index]['booking_code'] ?? null,
-                        'picked_up_at' => $sessionProposal[$index]['picked_up_at'] ?? null,
-                        'booked_at' => $sessionProposal[$index]['booked_at'] ?? null,
+                        ...$this->importedFields($sessionProposal[$index]),
                     ];
                     $addedSeatCount += count($toAdd);
                     $keptSeatIdsByIndex[$index] = array_values($toKeep);
@@ -157,11 +153,7 @@ class ConfirmImportController extends Controller
                 continue;
             }
 
-            $guest['remote_user_id'] = $sessionProposal[$index]['remote_user_id'] ?? null;
-            $guest['booking_code'] = $sessionProposal[$index]['booking_code'] ?? null;
-            $guest['picked_up_at'] = $sessionProposal[$index]['picked_up_at'] ?? null;
-            $guest['booked_at'] = $sessionProposal[$index]['booked_at'] ?? null;
-            $bookableGuests[$index] = $guest;
+            $bookableGuests[$index] = [...$guest, ...$this->importedFields($sessionProposal[$index] ?? [])];
         }
 
         $flatSeatIds = collect($bookableGuests)->pluck('seat_ids')->flatten();
@@ -309,5 +301,16 @@ class ConfirmImportController extends Controller
 
         return redirect()->route('admin.events.import-bookings.preview', $id)
             ->with('warning', "Some seats were just booked by someone else. Reassigned seats for: {$names}. Please review before confirming again.");
+    }
+
+    /** CSV fields the review page never edits, so they come from the trusted session proposal, not the posted payload. */
+    private function importedFields(array $proposalGuest): array
+    {
+        return [
+            'remote_user_id' => $proposalGuest['remote_user_id'] ?? null,
+            'booking_code' => $proposalGuest['booking_code'] ?? null,
+            'picked_up_at' => $proposalGuest['picked_up_at'] ?? null,
+            'booked_at' => $proposalGuest['booked_at'] ?? null,
+        ];
     }
 }

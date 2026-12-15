@@ -331,7 +331,8 @@ const includeUnpicked = ref(false)
 const { download } = useCsvDownload()
 
 const exportBookings = () => {
-    download(route('admin.events.export', props.event.id), `bookings-${props.event.id}-${props.event.name}-${Date.now()}.csv`)
+    const eventSlug = props.event.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    download(route('admin.events.export', props.event.id), `bookings-${props.event.id}-${eventSlug}-${Date.now()}.csv`)
 }
 
 const printSeatCards = () => {
