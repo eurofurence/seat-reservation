@@ -25,6 +25,7 @@ interface Props {
   reservedSeats?: number[]
   previewSeats?: number[]
   adminMode?: boolean
+  selectedLabel?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -32,6 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
   reservedSeats: () => [],
   previewSeats: () => [],
   adminMode: false,
+  selectedLabel: 'Selected',
 })
 
 const emit = defineEmits<{
@@ -327,15 +329,15 @@ watch(() => props.selectedSeats, (newSeats) => {
     <!-- Legend -->
     <div v-if="!adminMode" class="seat-legend">
       <div class="legend-item">
-        <span class="seat seat-available"></span>
+        <span class="seat bg-emerald-500 border-emerald-600"></span>
         <span>Available</span>
       </div>
       <div class="legend-item">
-        <span class="seat seat-selected"></span>
-        <span>Selected</span>
+        <span class="seat bg-blue-500 border-blue-600"></span>
+        <span>{{ selectedLabel }}</span>
       </div>
       <div class="legend-item">
-        <span class="seat seat-booked"></span>
+        <span class="seat bg-red-500 border-red-600 opacity-70"></span>
         <span>Booked</span>
       </div>
     </div>
@@ -449,8 +451,9 @@ watch(() => props.selectedSeats, (newSeats) => {
 
 .seat-legend {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 8px 20px;
   margin-top: 16px;
   padding: 12px;
   background: var(--card);
@@ -463,12 +466,16 @@ watch(() => props.selectedSeats, (newSeats) => {
   gap: 6px;
   font-size: 14px;
   color: var(--foreground);
+  white-space: nowrap;
 }
 
 .legend-item .seat {
   width: 20px;
   height: 20px;
   margin: 0;
+  border-width: 1px;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
 }
 
 .empty-cell {

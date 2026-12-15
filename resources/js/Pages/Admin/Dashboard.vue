@@ -134,7 +134,7 @@ usePoll(5000, {}, {
                   :class="{ 'border-red-500': bookingCodeForm.errors.booking_code }"
                 />
                 <Button type="submit" :disabled="bookingCodeForm.processing || bookingCodeForm.booking_code.length !== 3">
-                  <Search class="h-4 w-4 mr-1" />
+                  <Search class="h-4 w-4" />
                   Lookup
                 </Button>
               </div>

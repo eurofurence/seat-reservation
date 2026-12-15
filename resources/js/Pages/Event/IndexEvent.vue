@@ -49,21 +49,21 @@ function goBack() {
     <!-- Header -->
     <div class="bg-card shadow-sm border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16 lg:h-20">
-          <div class="flex items-center">
+        <div class="flex items-center justify-between gap-3 h-16 lg:h-20">
+          <div class="min-w-0 flex items-center">
             <button
               @click="goBack"
               class="mr-4 p-2 hover:bg-accent rounded-md transition-colors lg:hidden"
             >
               <ArrowLeft class="h-5 w-5" />
             </button>
-            <h1 class="text-xl lg:text-2xl font-semibold">Select Event</h1>
+            <h1 class="truncate text-xl lg:text-2xl font-semibold">Select Event</h1>
           </div>
-          <div class="flex items-center space-x-4">
+          <div class="flex items-center gap-3">
             <DarkModeToggle />
             <!-- Desktop Navigation -->
             <Button variant="outline" @click="goBack" class="hidden lg:flex">
-              <ArrowLeft class="mr-2 h-4 w-4" />
+              <ArrowLeft class="h-4 w-4" />
               Back to Dashboard
             </Button>
           </div>

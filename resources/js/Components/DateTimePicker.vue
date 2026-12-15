@@ -88,7 +88,7 @@ const clear = () => {
                 error && 'border-red-500'
               )"
             >
-              <CalendarIcon class="mr-2 h-4 w-4" />
+              <CalendarIcon class="h-4 w-4" />
               {{ date ? dayjs(date.toString()).format('MMM D, YYYY') : 'Pick a date' }}
             </Button>
           </PopoverTrigger>

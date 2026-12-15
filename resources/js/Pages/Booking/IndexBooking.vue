@@ -74,8 +74,8 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
     <!-- Header -->
     <div class="bg-card shadow-sm border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16 lg:h-20">
-          <h1 class="text-xl lg:text-2xl font-semibold">My Reservations</h1>
+        <div class="flex items-center justify-between gap-3 h-16 lg:h-20">
+          <h1 class="truncate text-xl lg:text-2xl font-semibold">My Reservations</h1>
           <div class="flex items-center gap-3">
             <DarkModeToggle />
             <!-- Admin button for admin users -->
@@ -92,12 +92,12 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
                 Make New Booking
               </Button>
             </Link>
-            <Link method="post" :href="route('auth.logout')">
-              <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" as-child>
+              <Link method="post" :href="route('auth.logout')" aria-label="Logout">
                 <LogOut class="h-4 w-4" />
-                Logout
-              </Button>
-            </Link>
+                <span class="hidden sm:inline">Logout</span>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>
@@ -142,15 +142,16 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
           <Card class="p-4 lg:p-6 hover:shadow-md lg:hover:shadow-lg transition-shadow cursor-pointer h-full">
             <div class="flex items-start justify-between lg:flex-col lg:space-y-4">
               <div class="flex-1 min-w-0 lg:w-full">
-                <div class="flex items-start justify-between mb-3">
-                  <h3 class="text-lg lg:text-xl font-semibold text-foreground lg:mb-2">{{ booking.event?.name }}</h3>
+                <!-- The badge drops below the title once the title would get narrower than 10rem. -->
+                <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-3">
+                  <h3 class="flex-1 basis-40 min-w-0 break-words text-lg lg:text-xl font-semibold text-foreground lg:mb-2">{{ booking.event?.name }}</h3>
                   <span
                     :class="[
-                      'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ml-4 lg:ml-0 lg:w-fit',
+                      'inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium border lg:w-fit',
                       getBookingStatus(booking).color
                     ]"
                   >
-                    <component :is="getBookingStatus(booking).icon" class="h-3 w-3 mr-1" />
+                    <component :is="getBookingStatus(booking).icon" class="h-3 w-3" />
                     {{ getBookingStatus(booking).text }}
                   </span>
                 </div>
@@ -222,7 +223,7 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
           </p>
           <Link :href="route('events.index')" class="hidden lg:block">
             <Button size="lg">
-              <Plus class="mr-2 h-4 w-4" />
+              <Plus class="h-4 w-4" />
               Make New Booking
             </Button>
           </Link>
@@ -233,12 +234,12 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
     <!-- Fixed Bottom Action (Mobile Only) -->
     <div class="fixed bottom-0 left-0 right-0 bg-card border-t shadow-lg lg:hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <Link :href="route('events.index')">
-          <Button size="lg" class="w-full">
-            <Plus class="mr-2 h-4 w-4" />
-            Make New Booking
-          </Button>
-        </Link>
+        <Button size="lg" class="w-full" as-child>
+          <Link :href="route('events.index')">
+            <Plus class="h-4 w-4" />
+            New Booking
+          </Link>
+        </Button>
       </div>
     </div>
   </div>

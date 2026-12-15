@@ -75,7 +75,7 @@ const cancelDelete = () => {
   <div>
     <div class="flex justify-end items-center mb-6">
       <Button @click="showCreateModal = true">
-        <Plus class="mr-2 h-4 w-4" />
+        <Plus class="h-4 w-4" />
         Create Room
       </Button>
     </div>
@@ -105,7 +105,7 @@ const cancelDelete = () => {
                       variant="outline"
                       as="span"
                     >
-                      <MapPin class="h-4 w-4 mr-1" />
+                      <MapPin class="h-4 w-4" />
                       Floor Plan
                     </Button>
                   </Link>

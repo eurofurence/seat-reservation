@@ -19,9 +19,9 @@ const toastVariants = cva(
       variant: {
         default: 'border bg-background text-foreground',
         destructive:
-          'group border-red-200 bg-red-100 text-red-800',
+          'group border-red-200 bg-red-100 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200',
         warning:
-          'group border-orange-200 bg-orange-100 text-orange-800',
+          'group border-orange-200 bg-orange-100 text-orange-800 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-200',
       },
     },
     defaultVariants: {
@@ -51,7 +51,8 @@ const handleClose = () => {
     </div>
     <button
       @click="handleClose"
-      class="absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-70 transition-opacity hover:text-foreground hover:opacity-100 focus:opacity-100 focus:outline-none focus:ring-2"
+      aria-label="Close"
+      class="absolute right-2 top-2 rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100 focus:opacity-100 focus:outline-none focus:ring-2"
     >
       <X class="h-4 w-4" />
     </button>

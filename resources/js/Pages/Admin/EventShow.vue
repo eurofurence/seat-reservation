@@ -390,7 +390,7 @@ const navigateToPage = (linkUrl: string) => {
 
         <!-- Event Info -->
         <div class="mb-6">
-            <div class="flex justify-between items-start">
+            <div class="flex flex-wrap justify-between items-start gap-4">
                 <div class="flex flex-wrap gap-4 text-sm text-muted-foreground">
                     <div class="flex items-center">
                         <Calendar class="h-4 w-4 mr-1"/>
@@ -409,18 +409,18 @@ const navigateToPage = (linkUrl: string) => {
                         {{ bookings.total }} bookings
                     </div>
                 </div>
-                <div class="flex flex-col items-end gap-1">
-                    <div class="flex gap-2">
+                <div class="ml-auto flex flex-col items-end gap-1">
+                    <div class="flex flex-wrap justify-end gap-2">
                         <Button @click="exportBookings">
-                            <Download class="mr-2 h-4 w-4"/>
+                            <Download class="h-4 w-4"/>
                             Export Bookings
                         </Button>
                         <Button @click="importOpen = true" variant="outline">
-                            <Upload class="mr-2 h-4 w-4"/>
+                            <Upload class="h-4 w-4"/>
                             Import Bookings
                         </Button>
                         <Button @click="printSeatCards" variant="outline">
-                            <Download class="mr-2 h-4 w-4"/>
+                            <Download class="h-4 w-4"/>
                             Print Seat Cards
                         </Button>
                     </div>
@@ -521,7 +521,7 @@ const navigateToPage = (linkUrl: string) => {
                                         class="flex-1"
                                         size="sm"
                                     >
-                                        <Plus class="h-3 w-3 mr-1" />
+                                        <Plus class="h-3 w-3" />
                                         {{ manualBookingForm.isProcessing ? 'Booking...' : `Book ${selectedSeats.length} Seat${selectedSeats.length !== 1 ? 's' : ''}` }}
                                     </Button>
                                     <Button
@@ -537,14 +537,14 @@ const navigateToPage = (linkUrl: string) => {
 
                         <!-- Bookings List -->
                         <div>
-                            <div class="flex items-center justify-between mb-3">
+                            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
                                 <h3 class="font-medium">Current Bookings ({{ bookings.data.length }}{{ bookings.total && bookings.total !== bookings.data.length ? ` of ${bookings.total}` : '' }})</h3>
-                                <div class="flex items-center gap-2">
+                                <div class="flex min-w-0 max-w-full items-center gap-2">
                                     <!-- Show booking code filter indicator -->
                                     <div v-if="props.bookingcode" class="flex items-center px-3 py-1 bg-blue-100 dark:bg-blue-950/25 text-blue-800 dark:text-blue-200 rounded text-sm font-medium">
                                         Code: {{ props.bookingcode }}
                                     </div>
-                                    <div class="w-64 relative">
+                                    <div class="w-64 min-w-0 max-w-full relative">
                                         <Input
                                             v-model="searchQuery"
                                             @input="debouncedSearch"
