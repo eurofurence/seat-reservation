@@ -244,6 +244,37 @@ class RoomLayoutController2Test extends TestCase
     }
 
     #[Test]
+    public function layout_update_creates_seats_in_the_correct_rows()
+    {
+        $this->actingAs($this->admin);
+
+        $block = Block::factory()->seating()->create(['room_id' => $this->room->id]);
+
+        $this->put(route('admin.rooms.layout.update', $this->room->id), [
+            'stageBlocks' => [],
+            'blocks' => [
+                [
+                    'id' => $block->id,
+                    'name' => $block->name,
+                    'position_x' => $block->position_x,
+                    'position_y' => $block->position_y,
+                    'rotation' => $block->rotation,
+                    'rowsData' => [
+                        ['rowNumber' => 1, 'seatCount' => 2, 'isCustom' => false],
+                        ['rowNumber' => 2, 'seatCount' => 3, 'isCustom' => false],
+                    ],
+                ],
+            ],
+        ])->assertRedirect();
+
+        $row1 = Row::where('block_id', $block->id)->where('name', 'Row 1')->firstOrFail();
+        $row2 = Row::where('block_id', $block->id)->where('name', 'Row 2')->firstOrFail();
+
+        $this->assertSame([1, 2], $row1->seats()->orderBy('number')->pluck('number')->all());
+        $this->assertSame([1, 2, 3], $row2->seats()->orderBy('number')->pluck('number')->all());
+    }
+
+    #[Test]
     public function admin_can_create_seating_block_with_default_settings()
     {
         $this->actingAs($this->admin);
