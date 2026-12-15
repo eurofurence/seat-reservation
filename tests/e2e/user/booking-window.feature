@@ -2,6 +2,18 @@
 # redirects only, no booking is completed.
 Feature: Booking window
 
+  Scenario: Footer remains accessible below the mobile seat-selection bar
+    Given I use a mobile viewport
+    When I open the "E2E Not Open Event" event from the events list
+    Then I am on the seat picker
+    And the version footer is accessible
+
+  Scenario: Footer remains accessible below the mobile bookings action bar
+    Given I use a mobile viewport
+    When I open "/bookings"
+    Then I am on my bookings list
+    And the version footer is accessible
+
   Scenario: Before the booking window opens the layout is browsable with a banner, booked seats are hidden and continuing is blocked
     When I open the "E2E Not Open Event" event from the events list
     Then I am on the seat picker

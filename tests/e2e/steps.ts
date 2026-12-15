@@ -67,6 +67,10 @@ async function withSession(browser: Browser, storageState: string, run: (page: P
 
 // ---- Navigation and generic assertions ----
 
+Given('I use a mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+})
+
 When('I open {string}', async ({ page }, path: string) => {
   await page.goto(path)
 })
@@ -101,6 +105,17 @@ Then('I see the validation error {string}', async ({ page }, text: string) => {
 
 Then('I see the heading {string}', async ({ page }, name: string) => {
   await expect(page.getByRole('heading', { name })).toBeVisible()
+})
+
+Then('the version footer is accessible', async ({ page }) => {
+  const footer = page.getByRole('contentinfo')
+  await expect(footer).toContainText(/Version \S+/)
+  const link = footer.getByRole('link', { name: 'GitHub' })
+  await expect(link).toHaveAttribute('href', 'https://github.com/eurofurence/seat-reservation')
+  await link.scrollIntoViewIfNeeded()
+  await expect(link).toBeInViewport()
+  await expect(link).toBeVisible()
+  await link.click({ trial: true })
 })
 
 Then('I see the {string} button', async ({ page }, name: string) => {
@@ -407,6 +422,48 @@ When('I manually book seat {string} for {string}', async ({ page }, seat: string
   await manualBook(page, seat, guest)
 })
 
+When('I book seat {string} for {string} and rename it to {string} while cleanup is delayed', async ({ page }, seat: string, guest: string, newName: string) => {
+  await seatButton(page, seat).click()
+  await expect.poll(() => new URL(page.url()).searchParams.has('selected_seats')).toBe(true)
+  await page.locator('#guestName').fill(guest)
+
+  let releaseCleanup!: () => void
+  let cleanupStarted!: () => void
+  const cleanupBlocked = new Promise<void>(resolve => { releaseCleanup = resolve })
+  const cleanupRequested = new Promise<void>(resolve => { cleanupStarted = resolve })
+  await page.route('**/admin/events/*', async route => {
+    const request = route.request()
+    if (request.method() === 'GET' && request.headers()['x-inertia'] && !request.redirectedFrom()) {
+      cleanupStarted()
+      await cleanupBlocked
+    }
+    await route.continue()
+  })
+
+  try {
+    await page.getByRole('button', { name: /Book 1 Seat/ }).click()
+    await expect(page.getByText(`Successfully booked 1 seat for ${guest}`)).toBeVisible()
+    await cleanupRequested
+    await bookingRow(page, guest).getByRole('button').first().click()
+    const dialog = page.getByRole('dialog', { name: 'Edit Booking' })
+    await expect(dialog).toBeVisible()
+    await page.evaluate(() => {
+      document.addEventListener('inertia:finish', event => {
+        if ((event as CustomEvent).detail.visit.method === 'get') {
+          document.documentElement.dataset.cleanupFinished = 'true'
+        }
+      })
+    })
+    releaseCleanup()
+    await expect(page.locator('html')).toHaveAttribute('data-cleanup-finished', 'true')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Name').fill(newName)
+    await dialog.getByRole('button', { name: 'Save Changes' }).click()
+  } finally {
+    releaseCleanup()
+  }
+})
+
 When('I mark the booking of {string} as picked up', async ({ page }, name: string) => {
   await pickupCheckbox(page, name).check()
 })
@@ -429,14 +486,6 @@ Then('the booking of {string} is listed', async ({ page }, name: string) => {
 
 Then('the booking of {string} is not listed', async ({ page }, name: string) => {
   await expect(bookingRow(page, name)).toBeHidden()
-})
-
-// Row actions are icon-only: first button edits, last one deletes.
-When('I rename the booking of {string} to {string}', async ({ page }, name: string, newName: string) => {
-  await bookingRow(page, name).getByRole('button').first().click()
-  const dialog = page.getByRole('dialog', { name: 'Edit Booking' })
-  await dialog.getByLabel('Name').fill(newName)
-  await dialog.getByRole('button', { name: 'Save Changes' }).click()
 })
 
 When('I delete the booking of {string}', async ({ page }, name: string) => {
