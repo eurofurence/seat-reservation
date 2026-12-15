@@ -24,6 +24,7 @@ const remove = () => {
     isProcessing.value = true
 
     form.delete(route('admin.events.delete-booking', [props.eventId, props.booking.id]), {
+        preserveScroll: true,
         onSuccess: () => {
             open.value = false
         },

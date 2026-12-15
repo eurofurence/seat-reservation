@@ -217,6 +217,7 @@ const processManualBooking = () => {
     manualBookingForm.value.isProcessing = true
 
     form.post(route('admin.events.manual-booking', props.event.id), {
+        preserveScroll: true,
         onSuccess: clearManualBooking,
         onFinish: () => {
             manualBookingForm.value.isProcessing = false
