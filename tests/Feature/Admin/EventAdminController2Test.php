@@ -31,7 +31,6 @@ class EventAdminController2Test extends TestCase
     }
 
     /** Parse export CSV and return the header-keyed row for the given Guest Name. */
-    #[Test]
     private function exportedRow(string $csv, string $guestName): array
     {
         $lines = array_filter(explode("\n", trim($csv)));
