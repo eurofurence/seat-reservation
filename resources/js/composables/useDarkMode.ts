@@ -6,8 +6,22 @@ function systemPrefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+function readStoredTheme(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function storeTheme(theme: 'dark' | 'light') {
+  try {
+    localStorage.setItem(STORAGE_KEY, theme)
+  } catch {}
+}
+
 function resolveInitial(): boolean {
-  const stored = localStorage.getItem(STORAGE_KEY)
+  const stored = readStoredTheme()
   if (stored === 'dark') return true
   if (stored === 'light') return false
   return systemPrefersDark()
@@ -27,8 +41,8 @@ export function initDarkMode() {
 export function useDarkMode() {
   function toggle() {
     isDark.value = !isDark.value
-    localStorage.setItem(STORAGE_KEY, isDark.value ? 'dark' : 'light')
     apply()
+    storeTheme(isDark.value ? 'dark' : 'light')
   }
 
   return { isDark, toggle }
