@@ -13,34 +13,43 @@ class ShareAdminData
 {
     public function handle(Request $request, Closure $next)
     {
-        // Share upcoming events with all admin pages for the sidebar. Cached as plain arrays:
-        // cache.serializable_classes is off, so cached models would come back as incomplete objects.
+        // Sidebar events, cached as arrays since cache.serializable_classes is off.
         Inertia::share([
             'events' => function () {
-                return Cache::remember(
-                    Event::SIDEBAR_CACHE_KEY,
-                    $this->secondsUntilNextHalfHour(),
-                    fn () => Event::select('id', 'name', 'starts_at')
+                $key = Event::sidebarCacheKey();
+                $events = Cache::get($key);
+
+                if ($events === null) {
+                    $events = Event::select('id', 'name', 'starts_at')
                         ->where('starts_at', '>', Carbon::now())
                         ->orderBy('starts_at')
                         ->limit(10)
                         ->get()
-                        ->toArray()
-                );
+                        ->toArray();
+
+                    Cache::put($key, $events, $this->secondsUntilExpiry($events));
+                }
+
+                return $events;
             },
         ]);
 
         return $next($request);
     }
 
-    private function secondsUntilNextHalfHour(): int
+    /** Next half hour, or the first event's start if sooner. */
+    private function secondsUntilExpiry(array $events): int
     {
         $now = Carbon::now();
-        $next = $now->copy()->minute($now->minute < 30 ? 30 : 0)->second(0);
+        $expiresAt = $now->copy()->minute($now->minute < 30 ? 30 : 0)->second(0);
         if ($now->minute >= 30) {
-            $next->addHour();
+            $expiresAt->addHour();
         }
 
-        return max(1, $now->diffInSeconds($next));
+        if ($events !== []) {
+            $expiresAt = $expiresAt->min(Carbon::parse($events[0]['starts_at']));
+        }
+
+        return max(1, (int) $now->diffInSeconds($expiresAt));
     }
 }

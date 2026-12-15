@@ -204,14 +204,13 @@ class AdminDashboardTest extends TestCase
     public function sidebar_events_stay_a_list_when_served_from_a_serializing_cache()
     {
         config(['cache.default' => 'file']);
-        Cache::forget(Event::SIDEBAR_CACHE_KEY);
         Event::factory()->create(['name' => 'Sidebar Event', 'starts_at' => Carbon::now()->addWeek()]);
 
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
         $cached = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
 
         $events = $cached->getOriginalContent()->getData()['page']['props']['events'];
-        Cache::forget(Event::SIDEBAR_CACHE_KEY);
+        Cache::forget(Event::sidebarCacheKey());
 
         $this->assertIsArray($events);
         $this->assertTrue(array_is_list($events));
@@ -219,42 +218,75 @@ class AdminDashboardTest extends TestCase
     }
 
     #[Test]
-    public function creating_an_event_clears_the_sidebar_cache()
+    public function creating_an_event_invalidates_the_sidebar_cache()
     {
-        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+        $staleKey = Event::sidebarCacheKey();
 
         Event::factory()->create();
 
-        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+        $this->assertNotSame($staleKey, Event::sidebarCacheKey());
     }
 
     #[Test]
-    public function updating_an_event_clears_the_sidebar_cache()
+    public function updating_an_event_invalidates_the_sidebar_cache()
     {
-        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+        $staleKey = Event::sidebarCacheKey();
 
         $this->event->update(['name' => 'Renamed Event']);
 
-        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+        $this->assertNotSame($staleKey, Event::sidebarCacheKey());
     }
 
     #[Test]
-    public function deleting_an_event_clears_the_sidebar_cache()
+    public function deleting_an_event_invalidates_the_sidebar_cache()
     {
-        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+        $staleKey = Event::sidebarCacheKey();
 
         $this->event->delete();
 
-        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+        $this->assertNotSame($staleKey, Event::sidebarCacheKey());
     }
 
     #[Test]
-    public function deleting_a_room_clears_the_sidebar_cache_for_its_cascaded_events()
+    public function deleting_a_room_invalidates_the_sidebar_cache_for_its_cascaded_events()
     {
-        Cache::put(Event::SIDEBAR_CACHE_KEY, 'stale');
+        $staleKey = Event::sidebarCacheKey();
 
         $this->event->room->delete();
 
-        $this->assertFalse(Cache::has(Event::SIDEBAR_CACHE_KEY));
+        $this->assertNotSame($staleKey, Event::sidebarCacheKey());
+    }
+
+    #[Test]
+    public function a_cache_fill_that_started_before_an_invalidation_is_not_served()
+    {
+        $keyReadBeforeTheQuery = Event::sidebarCacheKey();
+
+        Event::factory()->create(['name' => 'New Event', 'starts_at' => Carbon::now()->addWeek()]);
+        Cache::put($keyReadBeforeTheQuery, [['id' => 0, 'name' => 'Stale Event', 'starts_at' => null]], 600);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
+        $names = array_column($response->getOriginalContent()->getData()['page']['props']['events'], 'name');
+
+        $this->assertContains('New Event', $names);
+        $this->assertNotContains('Stale Event', $names);
+    }
+
+    #[Test]
+    public function the_sidebar_refreshes_when_its_first_event_starts_before_the_next_half_hour()
+    {
+        $this->travelTo(Carbon::parse('2026-01-05 10:00:00'));
+        Event::factory()->create(['name' => 'Starts Soon', 'starts_at' => Carbon::parse('2026-01-05 10:05:00')]);
+
+        $sidebarNames = fn () => array_column(
+            $this->actingAs($this->admin)->get(route('admin.dashboard'))->getOriginalContent()->getData()['page']['props']['events'],
+            'name'
+        );
+
+        $this->assertContains('Starts Soon', $sidebarNames());
+
+        $this->travelTo(Carbon::parse('2026-01-05 10:06:00'));
+
+        $this->assertNotContains('Starts Soon', $sidebarNames());
     }
 }
