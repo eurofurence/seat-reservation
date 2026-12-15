@@ -123,21 +123,19 @@ function updateBooking() {
         <!-- Header -->
         <div class="bg-card shadow-sm border-b">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16 lg:h-20">
-                    <div class="flex items-center space-x-4">
-                        <Link :href="route('bookings.index')" class="flex items-center text-muted-foreground hover:text-foreground transition-colors">
-                            <ArrowLeft class="h-5 w-5 mr-2" />
-                            Back to Reservations
-                        </Link>
-                    </div>
-                    <h1 class="text-xl lg:text-2xl font-semibold">Manage Reservation</h1>
+                <div class="flex items-center justify-between gap-3 h-16 lg:h-20">
+                    <Link :href="route('bookings.index')" aria-label="Back to Reservations" class="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+                        <ArrowLeft class="h-5 w-5" />
+                        <span class="hidden md:inline">Back to Reservations</span>
+                    </Link>
+                    <h1 class="truncate text-xl lg:text-2xl font-semibold">Manage Reservation</h1>
                     <div class="flex items-center gap-3">
                         <DarkModeToggle />
                         <!-- Admin button for admin users -->
-                        <Link v-if="$page.props.auth.user?.is_admin" :href="route('admin.dashboard')">
+                        <Link v-if="$page.props.auth.user?.is_admin" :href="route('admin.dashboard')" aria-label="Switch to Admin">
                             <Button variant="outline" size="sm">
                                 <Settings class="h-4 w-4" />
-                                Switch to Admin
+                                <span class="hidden md:inline">Switch to Admin</span>
                             </Button>
                         </Link>
                     </div>
@@ -149,26 +147,26 @@ function updateBooking() {
             <!-- Event Information Card -->
             <Card class="mb-8">
                 <div class="p-6">
-                    <div class="flex items-start justify-between mb-6">
-                        <div>
-                            <h2 class="text-2xl font-bold text-foreground mb-2">{{ event.name }}</h2>
+                    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6">
+                        <div class="flex-1 basis-40 min-w-0">
+                            <h2 class="text-2xl font-bold text-foreground break-words mb-2">{{ event.name }}</h2>
                             <div class="space-y-2 text-muted-foreground">
-                                <div class="flex items-center">
-                                    <Calendar class="h-4 w-4 mr-2" />
+                                <div class="flex items-center gap-2">
+                                    <Calendar class="h-4 w-4 shrink-0" />
                                     <span>{{ fmt(event.starts_at, 'MMMM D, YYYY') }}</span>
                                 </div>
-                                <div class="flex items-center">
-                                    <Clock class="h-4 w-4 mr-2" />
+                                <div class="flex items-center gap-2">
+                                    <Clock class="h-4 w-4 shrink-0" />
                                     <span>{{ fmt(event.starts_at, 'HH:mm') }}</span>
                                 </div>
-                                <div class="flex items-center">
-                                    <MapPin class="h-4 w-4 mr-2" />
+                                <div class="flex items-center gap-2">
+                                    <MapPin class="h-4 w-4 shrink-0" />
                                     <span>{{ event.room.name }}</span>
                                 </div>
                             </div>
                         </div>
-                        <Badge :class="bookingStatus.color" class="flex items-center">
-                            <component :is="bookingStatus.icon" class="h-3 w-3 mr-1" />
+                        <Badge :class="bookingStatus.color">
+                            <component :is="bookingStatus.icon" class="h-3 w-3" />
                             {{ bookingStatus.text }}
                         </Badge>
                     </div>
@@ -198,20 +196,19 @@ function updateBooking() {
             <!-- Seat Layout -->
             <Card v-if="blocks && blocks.length > 0" class="mb-8">
                 <div class="p-6">
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
                         <h3 class="text-lg font-semibold text-foreground">Seat Location</h3>
                         <Button
                             variant="outline"
                             size="sm"
                             @click="showRoomPlan = !showRoomPlan"
-                            class="flex items-center gap-2"
                         >
                             <component :is="showRoomPlan ? ChevronUp : ChevronDown" class="h-4 w-4" />
                             {{ showRoomPlan ? 'Hide Room Plan' : 'Show Room Plan' }}
                         </Button>
                     </div>
 
-                    <div v-if="showRoomPlan" class="bg-muted rounded-lg p-4">
+                    <div v-if="showRoomPlan">
                         <SeatLayout
                             :event="event"
                             :room="event.room"
@@ -220,23 +217,8 @@ function updateBooking() {
                             :selected-seats="userBookedSeats"
                             :booked-seats="bookedSeats"
                             :admin-mode="false"
+                            selected-label="Your Seat"
                         />
-                        <div class="mt-4 text-sm text-muted-foreground">
-                            <div class="flex items-center gap-4">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-blue-500 rounded border border-blue-600"></div>
-                                    <span>Your Seat</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-red-500 rounded border border-red-600"></div>
-                                    <span>Booked</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-emerald-500 rounded border border-emerald-600"></div>
-                                    <span>Available</span>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </Card>
@@ -338,7 +320,7 @@ function updateBooking() {
                                 :disabled="form.processing"
                                 class="flex items-center justify-center"
                             >
-                                <Edit3 class="h-4 w-4 mr-2" />
+                                <Edit3 class="h-4 w-4" />
                                 {{ form.processing ? 'Saving...' : 'Save Changes' }}
                             </Button>
 
@@ -349,7 +331,7 @@ function updateBooking() {
                                 :disabled="form.processing"
                                 class="flex items-center justify-center"
                             >
-                                <Trash2 class="h-4 w-4 mr-2" />
+                                <Trash2 class="h-4 w-4" />
                                 Cancel Reservation
                             </Button>
                         </div>

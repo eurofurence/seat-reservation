@@ -72,15 +72,15 @@ function goBack() {
     <!-- Header -->
     <div class="bg-card shadow-sm border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16">
-          <div class="flex items-center">
+        <div class="flex items-center justify-between gap-3 h-16">
+          <div class="min-w-0 flex items-center">
             <button
               @click="goBack"
               class="mr-4 p-2 hover:bg-accent rounded-md transition-colors"
             >
               <ArrowLeft class="h-5 w-5" />
             </button>
-            <h1 class="text-xl font-semibold">Booking Details</h1>
+            <h1 class="truncate text-xl font-semibold">Booking Details</h1>
           </div>
           <DarkModeToggle />
         </div>
@@ -165,15 +165,16 @@ function goBack() {
       </Alert>
 
       <!-- Action Buttons -->
-      <div class="mt-8 flex gap-4">
+      <!-- Stacked on narrow screens, with the primary action on top. -->
+      <div class="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
         <Button
           variant="outline"
           size="lg"
           @click="goBack"
           :disabled="submitting"
-          class="flex-1"
+          class="sm:flex-1"
         >
-          <ArrowLeft class="mr-2 h-4 w-4" />
+          <ArrowLeft class="h-4 w-4" />
           Back to Seat Selection
         </Button>
 
@@ -182,9 +183,9 @@ function goBack() {
           @click="submitBooking"
           :loading="submitting"
           :disabled="submitting"
-          class="flex-1"
+          class="sm:flex-1"
         >
-          <Check class="mr-2 h-4 w-4" />
+          <Check class="h-4 w-4" />
           Confirm Booking
         </Button>
       </div>

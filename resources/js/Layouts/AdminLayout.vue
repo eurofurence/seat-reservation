@@ -44,7 +44,8 @@ const navigateTo = (route) => {
 <template>
   <div class="min-h-screen bg-background text-foreground">
     <!-- Mobile sidebar toggle -->
-    <div class="lg:hidden fixed top-4 left-4 z-50">
+    <!-- Centered in the h-24 header; the header keeps pl-16 free for it. -->
+    <div class="lg:hidden fixed top-[30px] left-4 z-50">
       <Button
         @click="sidebarOpen = !sidebarOpen"
         size="icon"
@@ -133,10 +134,10 @@ const navigateTo = (route) => {
       )"
     >
       <!-- Header Bar with Title and Breadcrumbs -->
-      <div class="sticky top-0 z-20 bg-card border-b border-border px-4 lg:px-8 h-24 flex items-center justify-between">
-        <div class="flex flex-col space-y-2">
+      <div class="sticky top-0 z-20 bg-card border-b border-border pl-16 pr-4 lg:px-8 h-24 flex items-center justify-between gap-3">
+        <div class="min-w-0 flex flex-col space-y-2">
           <!-- Breadcrumbs -->
-          <nav v-if="breadcrumbs.length > 0" class="flex items-center space-x-2 text-sm text-muted-foreground">
+          <nav v-if="breadcrumbs.length > 0" class="hidden sm:flex items-center space-x-2 text-sm text-muted-foreground">
             <a href="/admin" class="hover:text-foreground">Admin</a>
             <template v-for="(breadcrumb, index) in breadcrumbs" :key="index">
               <ChevronRight class="h-4 w-4" />
@@ -154,7 +155,7 @@ const navigateTo = (route) => {
           </nav>
 
           <!-- Page Title -->
-          <h1 class="text-2xl font-bold text-foreground">{{ title }}</h1>
+          <h1 class="truncate text-xl lg:text-2xl font-bold text-foreground">{{ title }}</h1>
         </div>
 
         <!-- Action buttons and header content -->
@@ -164,11 +165,11 @@ const navigateTo = (route) => {
           <Button
             @click="navigateTo('/')"
             variant="outline"
-            size="sm"
-            class="flex items-center gap-2"
+            aria-label="Back to User Portal"
+            class="max-md:size-9 max-md:px-0"
           >
             <ArrowLeft class="h-4 w-4" />
-            Back to User Portal
+            <span class="hidden md:inline">Back to User Portal</span>
           </Button>
           
           <!-- Slot for additional header content -->

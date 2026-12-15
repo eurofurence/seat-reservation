@@ -65,15 +65,15 @@ function goBack() {
     <!-- Header -->
     <div class="bg-card shadow-sm border-b">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16 lg:h-20">
-          <div class="flex items-center">
+        <div class="flex items-center justify-between gap-3 h-16 lg:h-20">
+          <div class="min-w-0 flex items-center">
             <button
               @click="goBack"
               class="mr-4 p-2 hover:bg-accent rounded-md transition-colors lg:hidden"
             >
               <ArrowLeft class="h-5 w-5" />
             </button>
-            <h1 class="text-xl lg:text-2xl font-semibold">{{ event.name }}</h1>
+            <h1 class="truncate text-xl lg:text-2xl font-semibold" :title="event.name">{{ event.name }}</h1>
           </div>
           <div class="flex items-center gap-3">
             <DarkModeToggle />
@@ -105,7 +105,7 @@ function goBack() {
     </div>
 
     <!-- Main Content -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-32 lg:py-8">
       <div class="lg:grid lg:grid-cols-12 lg:gap-8">
         <!-- Left Sidebar: Event Info & Instructions (Desktop) -->
         <div class="lg:col-span-4 xl:col-span-3 space-y-6 mb-6 lg:mb-0">
@@ -184,7 +184,7 @@ function goBack() {
               class="w-full"
             >
               Continue to Details
-              <ArrowRight class="ml-2 h-4 w-4" />
+              <ArrowRight class="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -220,19 +220,23 @@ function goBack() {
     <!-- Fixed Bottom Action Bar (Mobile Only) -->
     <div class="fixed bottom-0 left-0 right-0 bg-card border-t shadow-lg lg:hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div class="flex items-center justify-between">
-          <div class="text-sm">
-            <span class="font-semibold">{{ selectedSeats.length }} seat(s) selected</span>
-            <span class="text-muted-foreground ml-2">Max: {{ availableSeats }}</span>
+        <!-- Narrow phones: counter above a full-width button. Wider: one row. -->
+        <div class="flex flex-col gap-2 xs:flex-row xs:items-center xs:justify-between xs:gap-3">
+          <div class="truncate text-sm font-semibold xs:hidden">
+            {{ selectedSeats.length }} / {{ availableSeats }} seat(s) selected
+          </div>
+          <div class="hidden xs:block text-sm leading-tight">
+            <div class="font-semibold whitespace-nowrap">{{ selectedSeats.length }} seat(s) selected</div>
+            <div class="text-muted-foreground whitespace-nowrap">Max: {{ availableSeats }}</div>
           </div>
           <Button
             size="lg"
             :disabled="!canProceed"
             @click="proceedToValidation"
-            class="min-w-[200px]"
+            class="w-full xs:w-auto"
           >
             Continue to Details
-            <ArrowRight class="ml-2 h-4 w-4" />
+            <ArrowRight class="h-4 w-4" />
           </Button>
         </div>
       </div>

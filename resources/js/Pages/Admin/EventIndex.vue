@@ -108,19 +108,19 @@ const getEventStatus = (event: EventItem) => {
   <Head title="Events" />
   
   <div>
-    <div class="flex justify-end items-center gap-2 mb-6">
+    <div class="flex flex-wrap justify-end items-center gap-2 mb-6">
       <Button @click="exportAllBookings" variant="outline">
-        <Download class="mr-2 h-4 w-4" />
+        <Download class="h-4 w-4" />
         Export Bookings (All Events)
       </Button>
       <Button @click="globalImportOpen = true" variant="outline">
-        <Upload class="mr-2 h-4 w-4" />
+        <Upload class="h-4 w-4" />
         Import Bookings (All Events)
       </Button>
       <Dialog :open="createDialogOpen" @update:open="createDialogOpen = $event">
         <DialogTrigger as-child>
           <Button @click="openCreateDialog">
-            <Plus class="mr-2 h-4 w-4" />
+            <Plus class="h-4 w-4" />
             Create Event
           </Button>
         </DialogTrigger>
@@ -217,7 +217,7 @@ const getEventStatus = (event: EventItem) => {
                     variant="outline"
                     @click="openEditDialog(event)"
                   >
-                    <Edit class="h-4 w-4 mr-1" />
+                    <Edit class="h-4 w-4" />
                     Edit
                   </Button>
                   <Button

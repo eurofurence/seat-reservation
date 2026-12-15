@@ -20,7 +20,7 @@ const bookedPct = computed(() =>
             <CardTitle>Ticket Statistics</CardTitle>
         </CardHeader>
         <CardContent>
-            <div class="grid grid-cols-3 gap-4">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-4">
                 <div class="text-center">
                     <div class="text-2xl font-bold">{{ stats.maxTickets }}</div>
                     <div class="text-sm text-muted-foreground">Available Tickets</div>

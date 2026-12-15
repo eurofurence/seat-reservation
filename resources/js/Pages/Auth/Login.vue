@@ -72,7 +72,7 @@ const handleLogin = () => {
             @click="handleLogin"
             :disabled="form.processing"
           >
-            <LogIn class="mr-2 h-4 w-4" />
+            <LogIn class="h-4 w-4" />
             {{ form.processing ? 'Signing In...' : 'Sign In' }}
           </Button>
           

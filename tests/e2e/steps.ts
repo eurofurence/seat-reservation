@@ -122,6 +122,34 @@ Then('I see the {string} button', async ({ page }, name: string) => {
   await expect(page.getByRole('button', { name })).toBeVisible()
 })
 
+// ---- Narrow screens ----
+
+Given('the screen is {int}px wide', async ({ page }, width: number) => {
+  await page.setViewportSize({ width, height: 800 })
+})
+
+Then('the page fits the screen', async ({ page }) => {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }))
+  expect(scrollWidth, `page is ${scrollWidth}px wide on a ${innerWidth}px screen`).toBeLessThanOrEqual(innerWidth)
+  await expect(page.getByRole('button', { name: /Switch to (dark|light) mode/ })).toBeInViewport({ ratio: 1 })
+})
+
+Then('the {string} link is fully visible', async ({ page }, name: string) => {
+  await expect(page.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
+})
+
+Then("the selection bar's counter and button do not overlap", async ({ page }) => {
+  const button = page.getByRole('button', { name: 'Continue to Details' }).last()
+  await expect(button).toBeInViewport({ ratio: 1 })
+  const a = (await page.getByText(/seat\(s\) selected/).locator('visible=true').boundingBox())!
+  const b = (await button.boundingBox())!
+  const overlaps = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  expect(overlaps, 'selection bar counter overlaps its button').toBe(false)
+})
+
 Then('the table lists {string}', async ({ page }, text: string) => {
   await expect(page.getByRole('table').getByText(u(text))).toBeVisible()
 })
@@ -175,12 +203,26 @@ When('I open the seat picker of the {string} event directly', async ({ page, bro
   await page.goto(`/events/${id}/bookings/create`)
 })
 
+// The Manage Reservation page of a booking, found through the admin event page
+// (separate admin session) and opened by URL.
+When('I open the booking of {string} on the {string} event', async ({ page, browser }, guest: string, event: string) => {
+  let path = ''
+  await withSession(browser, adminFile, async (adminPage) => {
+    await openAdminEvent(adminPage, event)
+    const eventId = adminPage.url().match(/\/admin\/events\/(\d+)/)![1]
+    const rowId = await adminPage.locator('[id^="booking-"]').filter({ hasText: guest }).first().getAttribute('id')
+    path = `/events/${eventId}/bookings/${rowId!.replace('booking-', '')}`
+  })
+  await page.goto(path)
+})
+
 When('I (de)select seat {string}', async ({ page }, seat: string) => {
   await seatButton(page, seat).click()
 })
 
+// visible=true: the mobile selection bar has a hidden "N / M seat(s) selected" too.
 Then('the selection counter shows {int}', async ({ page }, count: number) => {
-  await expect(page.getByText(new RegExp(`^${count} / `))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^${count} / `)).locator('visible=true')).toBeVisible()
 })
 
 Then('seat {string} is available', async ({ page }, seat: string) => {
