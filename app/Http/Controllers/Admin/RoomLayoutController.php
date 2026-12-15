@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Room;
+use App\Models\Seat;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -221,6 +222,8 @@ class RoomLayoutController extends Controller
                         // Delete existing rows (this will cascade to seats)
                         $block->rows()->delete();
 
+                        $seats = [];
+
                         // Create new rows with specified seat counts and custom seat counts
                         foreach ($blockData['rowsData'] as $rowData) {
                             $customSeatCount = isset($rowData['isCustom']) && $rowData['isCustom'] ? $rowData['seatCount'] : null;
@@ -234,15 +237,17 @@ class RoomLayoutController extends Controller
                                 'alignment' => $alignment,
                             ]);
 
-                            // Create seats for this row
                             for ($seatIndex = 1; $seatIndex <= $rowData['seatCount']; $seatIndex++) {
-                                $seatLabel = $this->numberToLetter($seatIndex);
-
-                                $row->seats()->create([
-                                    'label' => $seatLabel,
+                                $seats[] = [
+                                    'row_id' => $row->id,
+                                    'label' => $this->numberToLetter($seatIndex),
                                     'number' => $seatIndex,
-                                ]);
+                                ];
                             }
+                        }
+
+                        foreach (array_chunk($seats, 500) as $chunk) {
+                            Seat::insert($chunk);
                         }
                     }
                 }
