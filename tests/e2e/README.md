@@ -94,6 +94,8 @@ scoping to a single feature/project while iterating on one scenario (see above).
 - `admin/room-layout-editor.feature` - the floor-plan editor: adding a seating
   block (auto-placed), saving the layout, and deleting a block
 - `user/booking-flow.feature` - happy-path seat booking to confirmation
+- `user/booking-lifecycle.feature` - two guests sharing a pickup code, and
+  cancellation followed by rebooking the released seat
 - `user/booking-management.feature` - editing a booking's name and canceling
   the reservation from the user's own "Manage Reservation" page
 - `user/seat-selection.feature` - seat-picker edge cases (deselect, max-seats
@@ -108,13 +110,15 @@ scoping to a single feature/project while iterating on one scenario (see above).
 ## Fixtures
 
 `php artisan e2e:seed` (`app/Console/Commands/SeedE2EData.php`) creates one
-"E2E Test Room" (10 seats: Block A, Row 1-2, 5 seats each) and five events on
+"E2E Test Room" (10 seats: Block A, Row 1-2, 5 seats each) and seven events on
 it, each isolated from the others since booking limits are per-event:
 
 - **E2E Test Event** — booking window open, event/deadline in the future.
   Real POSTed bookings/selections against this event are spread across a few
   features, each pinned to its own seat (see comments in `SeedE2EData.php` and
   each feature) to avoid colliding with the shared `e2e-user` account's 2-seat cap.
+- **E2E Two Seat Event** and **E2E Rebooking Event** — separate open events for
+  the two-guest and cancellation/rebooking scenarios.
 - **E2E Sold Out Event** — `max_tickets` already met by a filler booking.
 - **E2E Not Open Event** — `booking_starts_at` in the future. Has a filler
   booking, which must stay hidden while the window isn't open yet.

@@ -184,6 +184,10 @@ When('I enter {string} as the name for the seat', async ({ page }, name: string)
   await page.locator('#name-0').fill(name)
 })
 
+When('I enter {string} as the name for seat {string}', async ({ page }, name: string, seat: string) => {
+  await page.locator('[data-slot="card"]').filter({ hasText: `Seat: ${seat}` }).getByLabel('Name').fill(name)
+})
+
 When('I enter a {int}-character name for the seat', async ({ page }, length: number) => {
   await page.locator('#name-0').fill('X'.repeat(length))
 })
@@ -206,6 +210,10 @@ When('I reopen the seat picker of the booked event', async ({ page }) => {
 
 Then('I see the pickup code', async ({ page, ctx }) => {
   await expect(page.getByText(ctx.code!)).toBeVisible()
+})
+
+Then('the booking for {string} shows the pickup code', async ({ page, ctx }, name: string) => {
+  await expect(page.getByRole('link').filter({ hasText: name }).getByText(ctx.code!, { exact: true })).toBeVisible()
 })
 
 When('I open the booking for {string}', async ({ page }, name: string) => {

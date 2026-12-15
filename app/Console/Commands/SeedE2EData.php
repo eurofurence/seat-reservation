@@ -90,6 +90,17 @@ class SeedE2EData extends Command
             'reservation_ends_at' => Carbon::now()->addDays(6),
         ]);
 
+        foreach (['E2E Two Seat Event', 'E2E Rebooking Event'] as $name) {
+            Event::create([
+                'room_id' => $room->id,
+                'name' => $name,
+                'max_tickets' => 10,
+                'starts_at' => Carbon::now()->addDays(7),
+                'booking_starts_at' => Carbon::now()->subDay(),
+                'reservation_ends_at' => Carbon::now()->addDays(6),
+            ]);
+        }
+
         // Same room, max_tickets already met by a filler booking -> booking/create()
         // redirects to events.index with a "sold out" message.
         $soldOutEvent = Event::create([
