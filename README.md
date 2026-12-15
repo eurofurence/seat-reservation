@@ -49,7 +49,7 @@ The following rules are enforced in the current application behavior.
 - Booking codes (user booking flow): every successful booking flow generates a 3-character alphanumeric code (`A-Z`, `0-9`), reused across all seats in that same submission.
 - Booking code uniqueness: generated codes are checked against existing bookings and regenerated on collision.
 - Manual admin bookings: bookings created from admin manual booking use type `admin`, have no `user_id`, and do not get a booking code.
-- Bulk booking import: same `admin`/no-code/no-`user_id` shape as manual admin bookings, does not enforce the event's `max_tickets` cap (only real seat availability), and never books fewer seats than a guest's CSV-requested quantity — see [booking import guide](docs/booking-import/README.md).
+- Bulk booking import: a row with a `User ID` (the user's remote ID) becomes that user's own `online` booking, creating a placeholder account that their first login fills in if needed; a row without one has the same `admin`/no-`user_id` shape as a manual admin booking. Optional `Booking Code`, `Picked Up At` and `Booked At` columns are kept, so an export can be re-imported as a backup. Import does not enforce the event's `max_tickets` cap (only real seat availability), and never books fewer seats than a guest's CSV-requested quantity. See the [booking import guide](docs/booking-import/README.md).
 - Booking ownership/permissions: regular users can view, update, or cancel only their own bookings; admins can manage any booking.
 - Update/cancel restrictions: regular users cannot update or cancel once reservation has ended or ticket pickup has been marked.
 

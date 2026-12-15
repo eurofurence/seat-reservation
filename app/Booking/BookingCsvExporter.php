@@ -4,7 +4,6 @@ namespace App\Booking;
 
 use App\Models\Booking;
 use App\Models\Event;
-use Carbon\Carbon;
 
 class BookingCsvExporter
 {
@@ -39,7 +38,7 @@ class BookingCsvExporter
             $this->escape($booking->seat->row->block->name ?? 'N/A'),
             $this->escape($booking->seat->row->name ?? 'N/A'),
             $this->escape($booking->seat->label ?? 'N/A'),
-            $booking->picked_up_at ? Carbon::parse($booking->picked_up_at)->format('Y-m-d H:i:s') : '',
+            $booking->picked_up_at ?? '',
             $booking->created_at->format('Y-m-d H:i:s')
         );
     }

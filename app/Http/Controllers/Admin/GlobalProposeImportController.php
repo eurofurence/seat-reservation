@@ -41,7 +41,7 @@ class GlobalProposeImportController extends Controller
         // already reviewed/confirmed earlier events in the queue and reached the bad row's
         // event further down the file.
         foreach ($queue as $entry) {
-            $error = $proposals->validateRows($entry['rows']);
+            $error = $proposals->validateRows($entry['event'], $entry['rows']);
 
             if ($error !== null) {
                 return back()->with('error', "'{$entry['event']->name}': {$error}");
