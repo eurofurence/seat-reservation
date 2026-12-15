@@ -1,6 +1,5 @@
-# Happy path against the seeded "E2E Test Event". The only user scenario that
-# completes a real booking there (Row 1 - 1): the per-user cap is 2 seats and
-# every user scenario shares the e2e-user account, so keep it that way.
+# Happy path against the seeded "E2E Test Event". This leaves a booking on
+# Row 1 - 1; the per-user cap is 2 seats and all user scenarios share an account.
 Feature: Booking a seat
 
   Scenario: User browses events, picks a seat and completes a booking

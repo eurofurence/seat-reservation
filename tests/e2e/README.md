@@ -48,11 +48,9 @@ docker compose exec laravel.test sh -c 'npx bddgen && npx playwright test --proj
 
 Those two don't seed — run `php artisan e2e:seed` first. Scenarios run in a
 fixed order (guest, user, admin; features alphabetically, scenarios top to
-bottom) and a few build on earlier ones: `user/booking-management.feature`
-edits the booking made by `user/booking-flow.feature`, and the admin features
-book seats the user features only select. A full, freshly seeded run is the
-reliable one; a partial run or a second run without re-seeding can fail on
-seats that are already booked.
+bottom). Some admin features book seats the user features only select, so a
+full, freshly seeded run is the reliable one; a partial run or a second run
+without re-seeding can fail on seats that are already booked.
 
 ## Writing scenarios
 
