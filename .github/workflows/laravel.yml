@@ -103,13 +103,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-composer-
 
-      - name: Configure environment (file-backed SQLite so the server and CLI share data)
+      - name: Configure environment (persistent SQLite, session, and cache)
         run: |
           cp .env.testing .env
           mkdir -p database
           touch database/database.sqlite
           sed -i 's#^DB_DATABASE=.*#DB_DATABASE=database/database.sqlite#' .env
           sed -i 's#^SESSION_DRIVER=.*#SESSION_DRIVER=file#' .env
+          sed -i 's#^CACHE_DRIVER=.*#CACHE_DRIVER=file#' .env
 
       - name: Install Composer Dependencies
         run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist --optimize-autoloader
