@@ -268,7 +268,7 @@ export function useImportProposal(props) {
                 isConfirming = false
                 return
             }
-            if (!window.confirm('Leaving now discards the entire import — nothing has been booked yet. Leave and discard all staged bookings?')) {
+            if (!window.confirm('Leaving now pauses the import. Staged bookings are not written yet, and you can return to this preview before the import expires. Leave?')) {
                 return false
             }
         })

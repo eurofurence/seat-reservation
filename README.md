@@ -52,9 +52,13 @@ See [CLAUDE.md](CLAUDE.md) for project coding and testing conventions; use `php 
 
 Install PHP 8.5.12 or newer with the extensions required by Composer, Composer,
 Node.js and npm (CI uses Node 26), and MySQL. Copy and configure `.env` for
-your database before running migrations:
+your database before running migrations. Before the first migration, load
+MySQL's named timezone tables; the event datetime migration requires
+`Europe/Berlin`:
 
 ```bash
+mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root -p mysql
+
 cp .env.example .env
 composer install
 npm ci
@@ -68,8 +72,10 @@ npm run dev            # Vite dev server with HMR
 For normal login, configure `IDENTITY_OPENID_CONFIGURATION`, `IDENTITY_CLIENT_ID`,
 `IDENTITY_CLIENT_SECRET`, and `IDENTITY_CALLBACK_URL` in `.env`, using the
 provider's registered `/auth/callback` URL. The identity account must belong to
-an allowed group; admin access depends on group membership. The example
-environment does not configure an identity provider.
+group `54ZYODX15G2K1M76` to log in. Admin access additionally requires group
+`6MZYL5XWEXNORPJK` or `N9OY0K8OJVXR1P7L`. A different identity provider must emit
+these group IDs, or the group checks in `AuthController` must be changed. The
+example environment does not configure an identity provider.
 After signing in as an admin, create a room and event in the admin panel;
 migrations do not populate sample data.
 
@@ -94,6 +100,8 @@ cp .env.example .env
 composer install
 # Edit .env as described above before starting the services.
 docker compose up -d --build
+# Load MySQL's named timezone tables before migrating.
+docker compose exec -T mysql sh -c 'mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root -p"$MYSQL_ROOT_PASSWORD" mysql'
 docker compose exec laravel.test php artisan key:generate
 docker compose exec laravel.test php artisan migrate
 docker compose exec laravel.test npm ci

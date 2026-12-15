@@ -59,8 +59,8 @@ Guest Name,Comment,Block,Row,Seat,Number of Seats
 | `Block` | see below | For an exact seat, match the block in the event's room (case-insensitive; surrounding whitespace is trimmed). Auto-assignment preferences also accept a block name contained in the actual name if there is no exact block-name match. |
 | `Row` | see below | For an exact seat or row preference, match a row in the selected/preferred block (case-insensitive; surrounding whitespace is trimmed). |
 | `Seat` | see below | For an exact seat, match the seat label in that row (case-insensitive; surrounding whitespace is trimmed). |
-| `Number of Seats` | no | Auto-assign rows only (ignored for an exact seat pick) — request several seats for one guest without repeating rows. Aliases `Quantity` and `Seats` are also recognized. Blank defaults to 1; the value must be a positive whole number. There is no separate quantity cap, but a group cannot request more seats than are free in the room. |
-| `Timestamp` | no | Submission date/time. Used to serve competing auto-assign guests **oldest first** (see "First-come-first-served priority" below). Aliases `Submitted At`, `Submission Time`, `Date`, and `Created At` are also recognized. Formats accepted by PHP `strtotime` work; blank/unparseable rows drop to the end of priority order. Avoid ambiguous slash-separated dates such as `02/03/2024`, which PHP reads as US month/day. |
+| `Number of Seats` | no | Auto-assign rows only (ignored for an exact seat pick) — request several seats for one guest without repeating rows. Aliases `Quantity` and `Seats` are also recognized. The first present header in that order wins even when blank: a blank value defaults to 1, while an explicit value must be a positive whole number. For example, a blank `Number of Seats` takes precedence over `Quantity`, even if `Quantity` is `0` or `4`; use only one quantity header. There is no separate quantity cap, but a group cannot request more seats than are free in the room. |
+| `Timestamp` | no | Submission date/time. Used to serve competing auto-assign guests **oldest first** (see "First-come-first-served priority" below). Aliases `Submitted At`, `Submission Time`, `Date`, and `Created At` are also recognized. Only the first present timestamp header is read, even when blank; use one timestamp header. Formats accepted by PHP `strtotime` work; blank/unparseable values drop to the end of priority order. Avoid ambiguous slash-separated dates such as `02/03/2024`, which PHP reads as US month/day. |
 | `User Display Name` | no | Shown on the guest's card on the review screen only (e.g. who actually submitted the form) — never stored or exported. |
 
 Any other columns in the file (a Telegram handle question, Nextcloud's own submission-ID
@@ -107,9 +107,10 @@ Each data row must use a supported shape:
    it is preferred before other blocks — see below.
 
 **Row-only** means that row in the default "center" block (or a block whose name contains
-"center"); if it cannot be placed there, the guest is unresolved. Other partial combinations
-(only `Seat`, `Row`+`Seat` without `Block`, or `Block`+`Seat` without `Row`) are ignored and
-treated as no-preference auto-assignment.
+"center"). The importer tries that row first, then other rows in the same center block if
+the requested row is full; the guest is unresolved only if no suitable seats are available
+within that block. Other partial combinations (only `Seat`, `Row`+`Seat` without `Block`, or
+`Block`+`Seat` without `Row`) are ignored and treated as no-preference auto-assignment.
 
 You can mix these shapes freely in the same file — exact seats are reserved first, then
 auto-assign groups (row-, block-, or no-preference) are filled in around them in priority
@@ -122,7 +123,7 @@ appear separately in the preview.
 Assignment uses stage-aware seat order and tries a whole row first. If no row fits, a group
 may span rows within one block, but never blocks; booked/reserved seats break a contiguous
 run. Initial search preferences are: `Block` + `Row` → that row, then the block; `Row` only
-→ that row in the default center block; `Block` only → that block; all blank → room-wide,
+→ that row, then other rows in the default center block; `Block` only → that block; all blank → room-wide,
 with a center-named block preferred. Explicit preferences do not initially spill to another
 block. An unresolved guest can be placed manually or with **Auto-place seats**, which searches
 elsewhere in the room; row fallback within the preferred block is shown on the preview.
@@ -134,7 +135,8 @@ in **oldest-first order** (true first-come-first-served): the earliest sign-up g
 pick of their preferred row/block, and later sign-ups are placed after them.
 
 Any one of these header names is recognized (case-insensitive): `Timestamp`, `Submitted At`,
-`Submission Time`, `Date`, `Created At`. Common date formats are understood (ISO 8601,
+`Submission Time`, `Date`, `Created At`. The first present header in this order is used,
+even when it is blank; use only one timestamp header. Common date formats are understood (ISO 8601,
 `Y-m-d H:i:s`, etc. — anything `strtotime` accepts). Slash-separated dates can be ambiguous:
 PHP parses them in US `m/d/Y` order. Nextcloud Forms' default `Timestamp` column is picked up
 automatically.
@@ -158,10 +160,12 @@ group, and a no-preference group. Its `Timestamp` values demonstrate oldest-firs
    auto-assign guest name and comment also requests additional seats.
 4. Choose the file and click **Upload & Preview**.
 5. You land on the **Import Preview** page — nothing is booked yet. Each auto-assign group
-   appears as one entry; exact-seat rows appear separately. The list shows how many seats
-   each entry got and which ones (each labelled e.g. `A 1 3`, multiple seats separated by
-   ` | `). A guest's name and comment are editable here, so last-minute fixes don't require
-   re-uploading the CSV.
+   appears as one entry; exact-seat rows appear separately. On re-import, all CSV rows for
+   an already-booked guest are combined into one existing-booking entry before exact-seat
+   rows are processed; those rows do not appear separately or automatically replace the
+   guest's existing seats. The list shows how many seats each entry got and which ones
+   (each labelled e.g. `A 1 3`, multiple seats separated by ` | `). A guest's name and
+   comment are editable here, so last-minute fixes don't require re-uploading the CSV.
 6. Click a guest in the list to make them "active" — the seat map on the right highlights
    their proposed seats. Click seats on the map to add/remove seats for that guest. The map
    uses color to show status: **green** = available, **blue** = selected for this guest
@@ -219,14 +223,16 @@ to process multiple events.
 
 ### Re-importing a CSV
 
-Re-uploading a CSV (e.g. a growing form export) is safe: a row whose `Guest Name` already has
-a booking on this event is recognized instead of booked again, and shows an **"Already
-booked"** badge on the preview instead of a seat count. If this upload now asks for a
-different number of seats for that guest, add or remove seats on the map to match before
-confirming — removed seats are freed and added ones are booked. Editing an already-booked
-guest's name/comment here updates their existing booking(s); if you change their name, a
-*future* re-import using the old name will no longer recognize them. Skipping an already-
-booked guest leaves their existing booking(s) untouched.
+Re-uploading a CSV (e.g. a growing form export) is safe: all rows whose `Guest Name` already
+has a booking on this event are combined into one existing-booking entry before exact-seat
+rows are processed. They do not appear as separate preview rows, and their exact-seat
+requests do not automatically replace existing seat selections. The entry shows an
+**"Already booked"** badge instead of a seat count. If this upload now asks for a different
+number of seats for that guest, add or remove seats on the map to match before confirming —
+removed seats are freed and added ones are booked. Editing an already-booked guest's
+name/comment here updates their existing booking(s); if you change their name, a *future*
+re-import using the old name will no longer recognize them. Skipping an already-booked guest
+leaves their existing booking(s) untouched.
 
 ## Limits
 
@@ -297,10 +303,11 @@ import:
    Confirm writes every event's bookings in one all-or-nothing transaction and redirects
    to the Events overview with a summary of the whole run.
 
-Leaving before the final confirmation prompts you and abandons the run; staged bookings are
-not written. A later proposal failure or deleted event cancels the run with a warning. If a
-staged seat is taken, its guest is reassigned; if that is impossible, the transaction rolls
-back. Fix the issue and upload the full CSV again.
+Leaving before the final confirmation prompts for navigation, but does not discard the staged
+run or write its bookings. If you return to the current preview before the staged state
+expires, you can continue and confirm it. A later proposal failure or deleted event cancels
+the run with a warning. If a staged seat is taken, its guest is reassigned; if that is
+impossible, the transaction rolls back. Fix the issue and upload the full CSV again.
 
 ## Troubleshooting
 

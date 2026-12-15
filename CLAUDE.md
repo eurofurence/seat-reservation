@@ -51,4 +51,4 @@ npm run test:e2e
 ## Graphify
 
 - `graphify-out/` is generated locally and must not be committed.
-- If `graphify-out/graph.json` exists, query it before searching or reading source for a codebase question. After code changes, run `graphify update .`.
+- If `graphify-out/graph.json` exists locally, query it before searching or reading source for a codebase question. After code changes, run `graphify update .` only when Graphify is installed and that local graph exists; see `.claude/skills/graphify/SKILL.md` to set it up.
