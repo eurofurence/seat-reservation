@@ -309,6 +309,25 @@ Then('the import preview lists only {string}, {string}, and {string}', async ({ 
   )).toEqual([first, second, third].sort())
 })
 
+Then('import guest {string} has comment {string}', async ({ page }, submitter: string, comment: string) => {
+  await expect(importGuest(page, submitter).getByPlaceholder('Comment (optional)')).toHaveValue(comment)
+})
+
+Then('import guest {string} is assigned seat {string}', async ({ page }, name: string, seat: string) => {
+  const guest = page.locator('[role="button"]').filter({ hasText: seat })
+  await expect(guest.getByPlaceholder('Guest name')).toHaveValue(name)
+})
+
+Then('only {string} is booked on {string} before the import is confirmed', async ({ browser }, winner: string, event: string) => {
+  await withSession(browser, adminFile, async (adminPage) => {
+    await openAdminEvent(adminPage, event)
+    await expect(bookingRow(adminPage, winner)).toHaveCount(1)
+    await expect(bookingRow(adminPage, winner).locator('..').locator('tr')).toHaveCount(1)
+    await expect(bookingRow(adminPage, 'Race Guest')).toHaveCount(0)
+    await expect(bookingRow(adminPage, 'Unchanged Guest')).toHaveCount(0)
+  })
+})
+
 Then('the booking table lists {int} seats for {string}', async ({ page }, count: number, name: string) => {
   await expect(bookingRow(page, name)).toHaveCount(count)
 })

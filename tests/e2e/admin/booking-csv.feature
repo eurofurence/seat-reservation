@@ -5,11 +5,15 @@ Feature: Single-event booking CSV
     And I upload the "nextcloud-mass-order" CSV for import
     Then I see "Nothing is booked until you confirm."
     And the import preview lists only "Import Guest 01", "Import Guest 02", and "Import Guest 03"
+    And import guest "Synthetic Submitter 01" has comment "Second sample comment"
+    And import guest "Synthetic Submitter 03" has comment "A note with a comma, for testing"
     When I confirm the import
     Then the booking table lists 2 seats for "Import Guest 01"
     And the booking table lists 1 seats for "Import Guest 02"
     And the booking table lists 1 seats for "Import Guest 03"
     And the booking table lists 0 seats for "Other Event Guest"
+    When I export bookings
+    Then the downloaded CSV contains "Second sample comment"
 
   Scenario: Export bookings for one event
     When I open the admin page of the "E2E CSV Export Event" event
@@ -55,6 +59,36 @@ Feature: Single-event booking CSV
     When I confirm the import
     Then the booking table lists 1 seats for "Already Booked CSV Guest"
     And the booking table lists 1 seats for "New CSV Guest"
+    When I upload the "import-rebooked-increased" CSV for import
+    Then I see "This CSV now requests 2 seats for them"
+    And confirming the import is disabled
+    When I assign seat "Block A - Row 1 - 3" to the selected import guest
+    And I confirm the import
+    Then the booking table lists 2 seats for "Already Booked CSV Guest"
+    And the booking for "Already Booked CSV Guest" includes seat "Block A - Row 1 - Seat 1"
+    And the booking for "Already Booked CSV Guest" includes seat "Block A - Row 1 - Seat 3"
+    And the booking for "New CSV Guest" includes seat "Block A - Row 1 - Seat 2"
+    When I upload the "import-rebooked" CSV for import
+    Then I see "This CSV now requests 1 seat for them"
+    When I assign seat "Block A - Row 1 - 3" to the selected import guest
+    And I confirm the import
+    Then the booking table lists 1 seats for "Already Booked CSV Guest"
+    And the booking for "Already Booked CSV Guest" includes seat "Block A - Row 1 - Seat 1"
+    And the booking for "New CSV Guest" includes seat "Block A - Row 1 - Seat 2"
+
+  Scenario: A seat taken during preview is reassigned for review before booking
+    When I open the admin page of the "E2E CSV Race Event" event
+    And I upload the "import-race" CSV for import
+    And meanwhile an admin manually books seat "Block A - Row 1 - 1" on "E2E CSV Race Event" for "Race Winner"
+    And I confirm the import
+    Then I see "Some seats were just booked by someone else. Reassigned seats for: Race Guest. Please review before confirming again."
+    And import guest "Race Guest" is assigned seat "Block A Row 1 2"
+    And import guest "Unchanged Guest" is assigned seat "Block A Row 2 1"
+    And only "Race Winner" is booked on "E2E CSV Race Event" before the import is confirmed
+    When I confirm the import
+    Then the booking for "Race Winner" includes seat "Block A - Row 1 - Seat 1"
+    And the booking for "Race Guest" includes seat "Block A - Row 1 - Seat 2"
+    And the booking for "Unchanged Guest" includes seat "Block A - Row 2 - Seat 1"
 
   Scenario: An import cannot confirm fewer seats than a guest requested
     When I open the admin page of the "E2E CSV Quota Event" event
