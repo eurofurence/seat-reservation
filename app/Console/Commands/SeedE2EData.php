@@ -90,7 +90,7 @@ class SeedE2EData extends Command
             'reservation_ends_at' => Carbon::now()->addDays(6),
         ]);
 
-        foreach (['E2E Two Seat Event', 'E2E Rebooking Event'] as $name) {
+        foreach (['E2E Two Seat Event', 'E2E Rebooking Event', 'E2E CSV Import Event', 'E2E CSV Export Event', 'E2E CSV Conflict Event', 'E2E CSV Reimport Event', 'E2E CSV Quota Event'] as $name) {
             Event::create([
                 'room_id' => $room->id,
                 'name' => $name,
