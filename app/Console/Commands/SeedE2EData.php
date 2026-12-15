@@ -76,11 +76,11 @@ class SeedE2EData extends Command
         }
 
         // Booking window open, event/deadline in the future -> the happy path. No filler
-        // booking here: user/booking-flow.spec.ts and user/seat-selection.spec.ts each book
+        // booking here: user/booking-flow.feature and user/seat-selection.feature each book
         // and/or select real seats on this event (per-user cap is 2, shared e2e-user account) -
         // keep it seat-collision-free for them. The seat-conflict-redirect spec uses
-        // "Row 1-5" and admin/manual-booking.spec.ts's pickup-toggle test uses "Row 2-1",
-        // which those specs don't touch either.
+        // "Row 1-5" and admin/manual-booking.feature's pickup-toggle scenario uses "Row 2-1",
+        // which those features don't touch either.
         $openEvent = Event::create([
             'room_id' => $room->id,
             'name' => 'E2E Test Event',

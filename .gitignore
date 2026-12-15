@@ -24,6 +24,7 @@ update-dev.sh
 .pr42_comments.txt
 /test-results
 /playwright-report
+/.features-gen
 /blob-report
 /tests/e2e/.auth
 /graphify-out/
