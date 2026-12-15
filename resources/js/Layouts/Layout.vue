@@ -15,7 +15,7 @@ const viewportMeta = ref({
 <template>
   <div class="layout-container">
     <slot></slot>
-    <AppFooter />
+    <AppFooter class="pb-24 lg:pb-4" />
     <ToastProvider />
   </div>
 </template>
