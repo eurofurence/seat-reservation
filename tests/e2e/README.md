@@ -90,8 +90,8 @@ scoping to a single feature/project while iterating on one scenario (see above).
 - `admin/booking-edit-delete.feature` - editing a booking row's name and
   deleting a booking from the event show page's table
 - `admin/booking-csv.feature` - single-event CSV export and import, including
-  conflict resolution, editing, skipping, auto-placement, re-import, seat quotas
-  and invalid files
+  duplicate comments, conflict resolution, concurrent bookings, editing, skipping,
+  auto-placement, changed re-imports, seat quotas and invalid files
 - `admin/room-layout-editor.feature` - the floor-plan editor: adding a seating
   block (auto-placed), saving the layout, and deleting a block
 - `user/booking-flow.feature` - happy-path seat booking to confirmation
@@ -111,7 +111,7 @@ scoping to a single feature/project while iterating on one scenario (see above).
 ## Fixtures
 
 `php artisan e2e:seed` (`app/Console/Commands/SeedE2EData.php`) creates one
-"E2E Test Room" (10 seats: Block A, Row 1-2, 5 seats each) and twelve events on
+"E2E Test Room" (10 seats: Block A, Row 1-2, 5 seats each) and thirteen events on
 it, each isolated from the others since booking limits are per-event:
 
 - **E2E Test Event** — booking window open, event/deadline in the future.
@@ -125,6 +125,7 @@ it, each isolated from the others since booking limits are per-event:
 - **E2E CSV Conflict Event** and **E2E CSV Reimport Event** — separate open
   events for resolving conflicts and re-importing existing bookings.
 - **E2E CSV Quota Event** — an open event for testing incomplete seat assignments.
+- **E2E CSV Race Event** — an open event for testing a seat booked during preview.
 - **E2E Sold Out Event** — `max_tickets` already met by a filler booking.
 - **E2E Not Open Event** — `booking_starts_at` in the future. Has a filler
   booking, which must stay hidden while the window isn't open yet.
