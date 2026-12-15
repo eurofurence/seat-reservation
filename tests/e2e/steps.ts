@@ -1,5 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test'
 import { test as base, createBdd } from 'playwright-bdd'
+import { readFile } from 'node:fs/promises'
 
 // Step definitions for the Gherkin scenarios in tests/e2e/{guest,user,admin}.
 // playwright-bdd turns each .feature into a Playwright test (see
@@ -7,7 +8,7 @@ import { test as base, createBdd } from 'playwright-bdd'
 // the feature belongs to.
 
 // Per-scenario scratch data shared between steps.
-export const test = base.extend<{ ctx: { code?: string; dialogMessage?: string } }>({
+export const test = base.extend<{ ctx: { code?: string; dialogMessage?: string; csv?: string } }>({
   ctx: async ({}, use) => use({}),
 })
 
@@ -25,6 +26,7 @@ const seatButton = (page: Page, seat: string) => page.locator(`button[title="${s
 const continueButton = (page: Page) => page.getByRole('button', { name: 'Continue to Details' }).first()
 const bookingRow = (page: Page, name: string) => page.getByRole('row', { name })
 const pickupCheckbox = (page: Page, name: string) => bookingRow(page, name).locator('input[type="checkbox"]')
+const importGuest = (page: Page, submitter: string) => page.locator('[role="button"]').filter({ hasText: `Entered by: ${submitter}` })
 
 async function openEventFromList(page: Page, event: string) {
   await page.goto('/events')
@@ -51,8 +53,10 @@ async function openAdminEvent(page: Page, event: string) {
 
 async function manualBook(page: Page, seat: string, guest: string) {
   await seatButton(page, seat).click()
+  await expect.poll(() => new URL(page.url()).searchParams.has('selected_seats')).toBe(true)
   await page.locator('#guestName').fill(guest)
   await page.getByRole('button', { name: /Book 1 Seat/ }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.has('selected_seats')).toBe(false)
 }
 
 async function withSession(browser: Browser, storageState: string, run: (page: Page) => Promise<void>) {
@@ -228,6 +232,105 @@ When('I rename my booking to {string}', async ({ page }, name: string) => {
 
 When('I cancel the reservation', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancel Reservation' }).click()
+})
+
+When('I upload the {string} CSV for import', async ({ page }, fixture: string) => {
+  await page.getByRole('button', { name: 'Import Bookings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Import Bookings' }).locator('input[type="file"]')
+    .setInputFiles(`tests/e2e/fixtures/${fixture}.csv`)
+  await page.getByRole('button', { name: 'Upload & Preview' }).click()
+})
+
+When('I upload a CSV without a guest name column', async ({ page }) => {
+  await page.getByRole('button', { name: 'Import Bookings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Import Bookings' }).locator('input[type="file"]').setInputFiles({
+    name: 'invalid.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Name,Comment\nInvalid Guest,Test\n'),
+  })
+  await page.getByRole('button', { name: 'Upload & Preview' }).click()
+})
+
+Then('the missing guest name CSV error is shown', async ({ page }) => {
+  await expect(page.getByText('CSV header must contain a "Guest Name" column.')).toBeVisible()
+})
+
+When('I confirm the import', async ({ page }) => {
+  await page.getByRole('button', { name: /Confirm Import/ }).click()
+})
+
+Then('confirming the import is disabled', async ({ page }) => {
+  await expect(page.getByRole('button', { name: /Confirm Import/ })).toBeDisabled()
+})
+
+Then('confirming the import is enabled', async ({ page }) => {
+  await expect(page.getByRole('button', { name: /Confirm Import/ })).toBeEnabled()
+})
+
+Then('import guest {string} needs a seat', async ({ page }, name: string) => {
+  await expect(importGuest(page, name).getByText('0/1 seats')).toBeVisible()
+})
+
+When('I select import guest {string}', async ({ page }, name: string) => {
+  await importGuest(page, name).getByText(`Entered by: ${name}`).click()
+})
+
+When('I rename import guest {string} to {string}', async ({ page }, name: string, newName: string) => {
+  await importGuest(page, name).getByPlaceholder('Guest name').fill(newName)
+})
+
+When('I assign seat {string} to the selected import guest', async ({ page }, seat: string) => {
+  await seatButton(page, seat).click()
+})
+
+When('I auto-place seats for the selected import guest', async ({ page }) => {
+  await page.getByRole('button', { name: 'Auto-place seats' }).click()
+})
+
+Then('import guest {string} has one assigned seat', async ({ page }, name: string) => {
+  await expect(importGuest(page, name).getByText('1 seat', { exact: true })).toBeVisible()
+})
+
+Then('import guest {string} has {int} of {int} requested seats', async ({ page }, name: string, assigned: number, requested: number) => {
+  await expect(importGuest(page, name).getByText(`${assigned}/${requested} seats`)).toBeVisible()
+})
+
+When('I skip import guest {string}', async ({ page }, name: string) => {
+  await importGuest(page, name).getByRole('button', { name: 'Skip', exact: true }).click()
+})
+
+Then('the import preview marks {string} as already booked', async ({ page }, name: string) => {
+  await expect(page.locator('[role="button"]').filter({ hasText: name }).getByText('Already booked', { exact: true })).toBeVisible()
+})
+
+Then('the import preview lists only {string}, {string}, and {string}', async ({ page }, first: string, second: string, third: string) => {
+  await expect.poll(() => page.getByPlaceholder('Guest name').evaluateAll(
+    inputs => inputs.map(input => (input as HTMLInputElement).value).sort(),
+  )).toEqual([first, second, third].sort())
+})
+
+Then('the booking table lists {int} seats for {string}', async ({ page }, count: number, name: string) => {
+  await expect(bookingRow(page, name)).toHaveCount(count)
+})
+
+Then('the booking for {string} includes seat {string}', async ({ page }, name: string, seat: string) => {
+  await expect(bookingRow(page, name).filter({ hasText: seat })).toHaveCount(1)
+})
+
+When('I export bookings', async ({ page, ctx }) => {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export Bookings', exact: true }).click(),
+  ])
+  ctx.csv = await readFile(await download.path(), 'utf8')
+})
+
+Then('the downloaded CSV contains {string}', async ({ ctx }, text: string) => {
+  expect(ctx.csv).toContain(text)
+})
+
+Then('the downloaded CSV does not contain {string}', async ({ ctx }, text: string) => {
+  expect(ctx.csv).not.toContain(text)
 })
 
 When(

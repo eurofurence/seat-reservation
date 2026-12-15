@@ -1,0 +1,5 @@
+User ID,User display name,Timestamp,Guest Name,Telegram Handle,Position,Other Position,Event,Number of Seats,Block,Row,PAT Pick-up,"If guests pick up PATs, please provide guest list",Comment,Comment
+test-user-001,Synthetic Submitter 01,2025-01-01 09:00:00,Import Guest 01,synthetic-01,Test Role,,E2E CSV Import Event,2,Block A,Row 1,Test option,,First sample comment,Second sample comment
+test-user-002,Synthetic Submitter 02,2025-01-01 09:05:00,Import Guest 02,synthetic-02,Test Role,,E2E CSV Import Event,1,Block A,Row 2,Test option,,First comment only,
+test-user-003,Synthetic Submitter 03,2025-01-01 09:10:00,Import Guest 03,synthetic-03,Test Role,,E2E CSV Import Event,1,,,Test option,,,"A note with a comma, for testing"
+test-user-004,Synthetic Submitter 04,2025-01-01 09:15:00,Other Event Guest,synthetic-04,Other,Sample role,E2E CSV Export Event,2,Block A,Row 2,Test option,Synthetic guest list,,
