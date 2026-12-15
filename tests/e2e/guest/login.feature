@@ -5,6 +5,7 @@ Feature: Guest access
     When I open "/auth/login"
     Then I see the heading "Seat Reservation"
     And I see the "Sign In" button
+    And the version footer is accessible
 
   Scenario: Protected routes redirect unauthenticated visitors to login
     When I open "/dashboard"

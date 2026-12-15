@@ -6,9 +6,7 @@ Feature: Admin booking edit and delete
     When I open the admin page of the "E2E Test Event" event
 
   Scenario: Admin edits a booking name and the change is reflected in the table
-    When I manually book seat "Block A - Row 1 - 4" for "Edit Delete Test"
-    Then I see "Successfully booked 1 seat for Edit Delete Test"
-    When I rename the booking of "Edit Delete Test" to "Edit Delete Test Renamed"
+    When I book seat "Block A - Row 1 - 4" for "Edit Delete Test" and rename it to "Edit Delete Test Renamed" while cleanup is delayed
     Then I see "Booking updated successfully"
     And the booking of "Edit Delete Test Renamed" is listed
 

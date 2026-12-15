@@ -4,6 +4,7 @@ Feature: Admin smoke checks
   Scenario: Admin dashboard loads
     When I open "/admin"
     Then I see the heading "Dashboard"
+    And the version footer is accessible
 
   Scenario: Events index lists the seeded E2E event
     When I open "/admin/events"
