@@ -38,6 +38,7 @@ const save = () => {
     if (!form.name.trim()) return
 
     form.put(route('admin.events.update-booking', [props.eventId, props.booking.id]), {
+        preserveScroll: true,
         onSuccess: () => {
             open.value = false
         },
