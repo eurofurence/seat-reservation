@@ -10,50 +10,31 @@ The application models venues as a hierarchy:
 Room -> Block (seating section or stage, positioned/rotated) -> Row (aligned) -> Seat
 ```
 
-Each **Event** belongs to a **Room** and accepts **Bookings**, where a booking links a user to a seat for that event. Bookings made through the public interface get a 3-character alphanumeric pickup code (used to look up and check in guests); bookings created manually by an admin (e.g. comped/reserved seats) don't get a code.
+Each **Event** belongs to a **Room** and accepts **Bookings**, each for a seat. Online bookings belong to a user and get a 3-character alphanumeric pickup code (used to look up and check in guests); admin manual and imported bookings have no user account or pickup code.
 
 ## Features
 
-### Public
-
-- Browse upcoming events with live ticket availability
-- Interactive seat picker showing the room layout and already-booked seats
-- Booking confirmation with a 3-character pickup code
-- Personal booking history
-
-### Admin
-
-- Dashboard with event/booking overview stats
-- Full CRUD for rooms and events
-- Interactive floor-plan editor: drag-and-drop blocks, rotate (0/90/180/270), edit rows/seat counts
-- Booking management: manual booking, mark as picked up, edit or delete a booking
-- Bulk booking import via CSV: book many seats/guests at once, with exact seat picks or
-  automatic contiguous-seat assignment, reviewed and adjustable on a seat map before anything
-  is booked — see [booking import guide](docs/booking-import/README.md)
-- Booking-code lookup for quick guest check-in
-- CSV export of bookings
-- Seating-card PDF generation, with an option to include or exclude unpicked-up bookings
-- OAuth login (Laravel Socialite) with group-based admin role mapping
+- Attendees browse events, pick seats, book, and manage their reservations.
+- Admins manage rooms, floor plans, events and bookings, check guests in by code,
+  export CSVs and print seating cards. [CSV import](docs/booking-import/README.md)
+  supports reviewing and adjusting seat assignments before booking.
+- Login uses OpenID Connect with group-based access and admin role mapping.
 
 ## Booking Behavior and Limits
 
-The following rules are enforced in the current application behavior.
+- Booking requires login. The user flow limits each account, including admins,
+  to two seats per event and checks capacity (`max_tickets`, `tickets`, then
+  room seats). Seat rows are locked during booking to prevent conflicts.
+- Eligible users may browse before `booking_starts_at` but cannot book until
+  it passes; booking also closes after `reservation_ends_at` or the event start.
+  Admin manual bookings bypass these limits and window checks.
+- Each online reservation gets a collision-checked 3-character code shared by
+  its seats. Manual and imported bookings have no user account or code. CSV
+  imports check seat availability, not `max_tickets`; see the import guide.
+- Regular users can only manage their own bookings and cannot edit or cancel
+  after the reservation deadline or pickup; admins can manage any booking.
 
-- Authentication required: booking routes require login; guests are redirected to the login route.
-- Per-account limit: users can book at most 2 seats per event through the user booking flow (across all booking attempts, not per single request); this applies to admins too — only manual admin bookings (via the admin panel) bypass it.
-- Event capacity limit: booking is blocked when the event has no tickets left (`max_tickets` reached).
-- Seat conflict protection: already-booked seats cannot be booked again, including concurrent requests (seat rows are locked during booking transaction).
-- Booking window start: non-admin users can browse the seat layout before `booking_starts_at`, but cannot proceed past seat selection or submit bookings until it has passed (if set).
-- Booking window end: new bookings are blocked after `reservation_ends_at`.
-- Booking window start applies to admins too: admins cannot create bookings through the user booking flow before `booking_starts_at` either; only manual admin bookings (via the admin panel) bypass this.
-- Booking codes (user booking flow): every successful booking flow generates a 3-character alphanumeric code (`A-Z`, `0-9`), reused across all seats in that same submission.
-- Booking code uniqueness: generated codes are checked against existing bookings and regenerated on collision.
-- Manual admin bookings: bookings created from admin manual booking use type `admin`, have no `user_id`, and do not get a booking code.
-- Bulk booking import: same `admin`/no-code/no-`user_id` shape as manual admin bookings, does not enforce the event's `max_tickets` cap (only real seat availability), and never books fewer seats than a guest's CSV-requested quantity — see [booking import guide](docs/booking-import/README.md).
-- Booking ownership/permissions: regular users can view, update, or cancel only their own bookings; admins can manage any booking.
-- Update/cancel restrictions: regular users cannot update or cancel once reservation has ended or ticket pickup has been marked.
-
-See [CLAUDE.md](CLAUDE.md) for detailed architecture notes, coding conventions, and route/controller reference.
+See [CLAUDE.md](CLAUDE.md) for project coding and testing conventions; use `php artisan route:list` for current routes.
 
 ## Tech Stack
 
@@ -69,16 +50,32 @@ See [CLAUDE.md](CLAUDE.md) for detailed architecture notes, coding conventions, 
 
 ### Local development
 
+Install PHP 8.5.12 or newer with the extensions required by Composer, Composer,
+Node.js and npm (CI uses Node 26), and MySQL. Copy and configure `.env` for
+your database before running migrations:
+
 ```bash
-composer install
-npm install
 cp .env.example .env
+composer install
+npm ci
 php artisan key:generate
-php artisan migrate:fresh --seed
+php artisan migrate
 
 php artisan serve      # Laravel dev server
 npm run dev            # Vite dev server with HMR
 ```
+
+For normal login, configure `IDENTITY_OPENID_CONFIGURATION`, `IDENTITY_CLIENT_ID`,
+`IDENTITY_CLIENT_SECRET`, and `IDENTITY_CALLBACK_URL` in `.env`, using the
+provider's registered `/auth/callback` URL. The identity account must belong to
+an allowed group; admin access depends on group membership. The example
+environment does not configure an identity provider.
+After signing in as an admin, create a room and event in the admin panel;
+migrations do not populate sample data.
+
+> **Warning:** Never expose a local environment publicly. With `APP_ENV=local`,
+> `/e2e-login` can sign in as seeded E2E users without OAuth. Use a non-local
+> environment for deployed applications.
 
 The FrankenPHP executable is not versioned. For native Octane development, install
 FrankenPHP on your `PATH`, or let `php artisan octane:start --server=frankenphp` offer
@@ -86,22 +83,29 @@ to download a local binary. The downloaded binary is ignored by Git.
 
 ### Docker development
 
+Compose builds Sail from `vendor/laravel/sail`, so a fresh checkout needs PHP
+8.5.12+ and Composer on the host once to install Composer dependencies first.
+Configure `.env`: set `DB_HOST=mysql`, `REDIS_HOST=redis`, and a non-root
+`DB_USERNAME` and `DB_PASSWORD` for the Compose MySQL service. On Linux, set
+`WWWUSER` and `WWWGROUP` to your host user and group IDs.
+
 ```bash
 cp .env.example .env
-# set DB_HOST=mysql and REDIS_HOST=redis so the app can reach the Compose services
-
+composer install
+# Edit .env as described above before starting the services.
 docker compose up -d --build
 docker compose exec laravel.test php artisan key:generate
 docker compose exec laravel.test php artisan migrate
-docker compose exec laravel.test npm install
+docker compose exec laravel.test npm ci
 docker compose exec laravel.test npm run dev
 ```
 
 This starts the Sail PHP development server (port 80, Vite HMR on 5173), MySQL,
-and Redis. Run all `artisan`/`composer`/`npm` commands through
-`docker compose exec laravel.test ...` — there's no need for PHP or Node on the host.
+and Redis. After bootstrap, run `artisan`/`composer`/`npm` commands through
+`docker compose exec laravel.test ...`; Node is not needed on the host.
+Wait for MySQL to be ready before migrating.
 
-> **SELinux hosts (Fedora/RHEL):** the bind mount uses the `:z` flag in `docker-compose.yml` so Docker relabels the project directory for container access. Without it you'll see `Permission denied` errors from inside the container even though Unix file permissions look fine (a host/container SELinux category mismatch, visible via `ls -Zd .` vs `docker inspect <container> --format '{{.HostConfig.SecurityOpt}}'`). The flag is a no-op on non-SELinux hosts.
+The project bind mount uses `:z` for SELinux compatibility.
 
 ### Production image
 
@@ -130,21 +134,14 @@ php artisan route:list  # Inspect registered routes
 ```bash
 php artisan test                              # Run the full suite
 php artisan test --filter="TestClass"         # Run a specific test class
+npm run type-check                            # Type-check Vue/TypeScript
 ```
 
 PHP tests generate an ephemeral application encryption key when `.env.testing`
 has no `APP_KEY`. A running app server still needs its own key generated with
 `php artisan key:generate` or supplied through its environment.
 
-### Running tests in Docker
-
-```bash
-docker compose exec laravel.test php artisan test
-docker compose exec laravel.test php artisan test --filter="TestClass"
-```
-
-
-Tests cover the public booking flow, booking authorization/security, and booking-code generation/lookup (`tests/Feature`), plus model and service unit tests (`tests/Unit`).
+Prefix PHP test commands with `docker compose exec laravel.test` when using Sail.
 
 ### End-to-end tests (Playwright)
 

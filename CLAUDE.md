@@ -4,7 +4,7 @@ Project guidance for the EF Seating Reservation admin panel. Prefer the code and
 
 ## Stack and domain
 
-- Laravel 13 / PHP 8.5+, Inertia.js 3, Vue 3, TypeScript, and shadcn/vue.
+- Laravel 13 / PHP 8.5.12+, Inertia.js 3, Vue 3, TypeScript, and shadcn/vue.
 - Seating hierarchy: Room -> Block -> Row -> Seat. Events contain bookings for seats.
 - Reusable booking logic is in `app/Booking`; admin endpoints are in `app/Http/Controllers/Admin`.
 - Admin routes are explicitly declared in `routes/web.php` under the `admin.` name prefix.
@@ -21,7 +21,7 @@ npm run type-check
 npm run test:e2e
 ```
 
-For Playwright setup, server requirements, and focused runs, see [tests/e2e/README.md](./tests/e2e/README.md).
+`npm run test:e2e` resets the E2E room and associated data; use a disposable database. See [tests/e2e/README.md](./tests/e2e/README.md) for setup and focused runs.
 
 ## Laravel and Inertia conventions
 
