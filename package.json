@@ -7,8 +7,8 @@
         "test:build-version": "node --test tests/build-version.test.mjs",
         "type-check": "vue-tsc --noEmit",
         "pretest:e2e": "php artisan e2e:seed",
-        "test:e2e": "playwright test",
-        "test:e2e:ui": "playwright test --ui"
+        "test:e2e": "bddgen && playwright test",
+        "test:e2e:ui": "bddgen && playwright test --ui"
     },
     "devDependencies": {
         "@inertiajs/vue3": "^3.11.0",
@@ -21,6 +21,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "laravel-vite-plugin": "^3.2.0",
+        "playwright-bdd": "^9.2.1",
         "postcss": "^8.5.31",
         "tailwind-merge": "^3.7.3",
         "vite": "^8.4.2",

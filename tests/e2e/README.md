@@ -4,6 +4,13 @@ GUI tests for the booking flow, admin panel, and booking-window/validation
 fixes. Run against the Sail dev container — nothing here manages the app
 server itself.
 
+The scenarios are written in Gherkin: one `.feature` file per area under
+`guest/`, `user/` and `admin/`, with every step implemented once in
+`steps.ts`. [playwright-bdd](https://vitalets.github.io/playwright-bdd/)'s
+`bddgen` turns them into ordinary Playwright tests in `.features-gen/`
+(git-ignored), and Playwright runs those — so `bddgen` has to run before
+`playwright test` (the npm scripts do both).
+
 ## One-time setup per environment
 
 Browser binaries + OS deps live in the container's filesystem, not the repo.
@@ -32,54 +39,71 @@ paste-in step needed.
 docker compose exec laravel.test npm run test:e2e        # headless, all specs
 docker compose exec laravel.test npm run test:e2e:ui     # interactive UI mode
 
-# A single file or directory:
-docker compose exec laravel.test npx playwright test tests/e2e/user/booking-window.spec.ts
+# A single feature (the filter matches the generated test file's path):
+docker compose exec laravel.test sh -c 'npx bddgen && npx playwright test user/booking-window'
 
 # Only one project (guest / user / admin):
-docker compose exec laravel.test npx playwright test --project=admin
+docker compose exec laravel.test sh -c 'npx bddgen && npx playwright test --project=admin'
 ```
 
+Those two don't seed — run `php artisan e2e:seed` first. Scenarios run in a
+fixed order (guest, user, admin; features alphabetically, scenarios top to
+bottom) and a few build on earlier ones: `user/booking-management.feature`
+edits the booking made by `user/booking-flow.feature`, and the admin features
+book seats the user features only select. A full, freshly seeded run is the
+reliable one; a partial run or a second run without re-seeding can fail on
+seats that are already booked.
+
+## Writing scenarios
+
+Reuse the existing step phrases where possible (`npx bddgen export` lists
+them); add a step to `steps.ts` only for a genuinely new action or check.
+`<unique>` inside a quoted name (`"E2E CRUD Create <unique>"`) is replaced by
+a per-run suffix so admin CRUD scenarios never collide with leftovers of
+earlier runs. `I will accept/dismiss the next browser prompt` must come right
+before the step that triggers a native `confirm()`/`alert()`.
+
 `workers: 1` is hardcoded in `playwright.config.ts` (even locally) - every
-"user" spec shares ONE `e2e-user` session/cookie (same for "admin" and
+"user" scenario shares ONE `e2e-user` session/cookie (same for "admin" and
 `e2e-admin`), and Laravel's session-flash data is read-and-cleared per
 request, so concurrent requests under the same session ID can silently drop
 each other's flash message. Don't remove/raise it without re-verifying that
 isn't still true.
 
 On a slow machine, running the whole suite can take a minute or two - prefer
-scoping to a single file/project while iterating on one spec (see above).
+scoping to a single feature/project while iterating on one scenario (see above).
 
 ## What's covered
 
-- `guest/login.spec.ts` - unauthenticated smoke checks
-- `admin/smoke.spec.ts` - dashboard/events/rooms render for an admin session
-- `admin/events-crud.spec.ts`, `admin/rooms-crud.spec.ts` - admin CRUD dialogs
-- `admin/event-form-validation.spec.ts` - starts_at/reservation_ends_at/booking_starts_at
+- `guest/login.feature` - unauthenticated smoke checks
+- `admin/smoke.feature` - dashboard/events/rooms render for an admin session
+- `admin/events-crud.feature`, `admin/rooms-crud.feature` - admin CRUD dialogs
+- `admin/event-form-validation.feature` - starts_at/reservation_ends_at/booking_starts_at
   ordering validation on the event form, and that its errors render inline
-- `admin/booking-parity.spec.ts` - admins get no special treatment in the
+- `admin/booking-parity.feature` - admins get no special treatment in the
   customer-facing booking flow (blocked before the window opens, after the
   event ends, and past the reservation deadline, same as a regular user)
-- `admin/manual-booking.spec.ts` - the admin panel's separate manual-booking
+- `admin/manual-booking.feature` - the admin panel's separate manual-booking
   flow still bypasses those guards on purpose, its success toast shows the
   real guest name, and reverting a picked-up ticket asks for confirmation
-- `admin/booking-code-lookup.spec.ts` - looking up a booking by its 3-char code
+- `admin/booking-code-lookup.feature` - looking up a booking by its 3-char code
   from the admin dashboard, marking it picked up, and the inline error for a
   code that doesn't exist
-- `admin/booking-edit-delete.spec.ts` - editing a booking row's name and
+- `admin/booking-edit-delete.feature` - editing a booking row's name and
   deleting a booking from the event show page's table
-- `admin/room-layout-editor.spec.ts` - the floor-plan editor: adding a seating
+- `admin/room-layout-editor.feature` - the floor-plan editor: adding a seating
   block (auto-placed), saving the layout, and deleting a block
-- `user/booking-flow.spec.ts` - happy-path seat booking to confirmation
-- `user/booking-management.spec.ts` - editing a booking's name and canceling
+- `user/booking-flow.feature` - happy-path seat booking to confirmation
+- `user/booking-management.feature` - editing a booking's name and canceling
   the reservation from the user's own "Manage Reservation" page
-- `user/seat-selection.spec.ts` - seat-picker edge cases (deselect, max-seats
+- `user/seat-selection.feature` - seat-picker edge cases (deselect, max-seats
   cap, blank-name client-side validation, 24-char name limit server-side)
-- `user/booking-window.spec.ts` - browsing before the booking window opens
+- `user/booking-window.feature` - browsing before the booking window opens
   (banner, hidden booked seats, disabled continue), and redirects for
   sold-out/ended/closed-reservation events
-- `user/seat-conflict-redirect.spec.ts` - submitting after someone else took
+- `user/seat-conflict-redirect.feature` - submitting after someone else took
   the seat mid-checkout redirects cleanly instead of looping
-- `user/ui-polish.spec.ts` - error toast persistence/styling, seat-block centering
+- `user/ui-polish.feature` - error toast persistence/styling, seat-block centering
 
 ## Fixtures
 
@@ -89,8 +113,8 @@ it, each isolated from the others since booking limits are per-event:
 
 - **E2E Test Event** — booking window open, event/deadline in the future.
   Real POSTed bookings/selections against this event are spread across a few
-  specs, each pinned to its own seat (see comments in `SeedE2EData.php` and
-  each spec) to avoid colliding with the shared `e2e-user` account's 2-seat cap.
+  features, each pinned to its own seat (see comments in `SeedE2EData.php` and
+  each feature) to avoid colliding with the shared `e2e-user` account's 2-seat cap.
 - **E2E Sold Out Event** — `max_tickets` already met by a filler booking.
 - **E2E Not Open Event** — `booking_starts_at` in the future. Has a filler
   booking, which must stay hidden while the window isn't open yet.
