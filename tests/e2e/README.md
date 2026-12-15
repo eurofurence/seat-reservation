@@ -29,8 +29,7 @@ Seed deterministic fixtures: `docker compose exec laravel.test php artisan e2e:s
 (also runs automatically via the `pretest:e2e` npm script, so running `npm run
 test:e2e` directly is enough in practice). This also creates the `e2e-admin`/
 `e2e-user` accounts that the committed `/e2e-login` route (routes/web.php,
-local-only, independent from the separate manual `/dev-login` local-dev
-shortcut) logs into — the route itself only looks them up, no manual
+local-only) logs into — the route itself only looks them up, no manual
 paste-in step needed.
 
 ## Running

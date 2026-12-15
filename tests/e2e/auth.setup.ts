@@ -7,9 +7,6 @@ import { test as setup } from '@playwright/test'
 // (not creates) the 'e2e-admin'/'e2e-user' accounts seeded by `php artisan e2e:seed`
 // (see SeedE2EData.php) — run that at least once before this suite.
 //
-// /e2e-login is committed and independent from the separate, never-committed
-// manual /dev-login local-dev shortcut — no manual paste-in step needed here.
-
 const adminFile = 'tests/e2e/.auth/admin.json'
 const userFile = 'tests/e2e/.auth/user.json'
 
