@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
 
 class Room extends Model
 {
@@ -26,8 +25,8 @@ class Room extends Model
 
     protected static function booted(): void
     {
-        // Deleting a room cascades to its events in the database, which skips Event's model events.
-        static::deleted(fn () => Cache::forget(Event::SIDEBAR_CACHE_KEY));
+        // The DB cascade to events skips Event's model events.
+        static::deleted(fn () => Event::invalidateSidebarCache());
     }
 
     public function events(): HasMany

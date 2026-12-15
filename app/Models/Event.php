@@ -7,13 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class Event extends Model
 {
     use HasFactory;
 
-    /** Upcoming events shown in the admin sidebar (see ShareAdminData). */
+    /** Admin sidebar events (see ShareAdminData). */
     public const SIDEBAR_CACHE_KEY = 'admin.sidebar.events';
+
+    private const SIDEBAR_GENERATION_KEY = 'admin.sidebar.events.generation';
 
     protected $guarded = [];
 
@@ -39,8 +42,19 @@ class Event extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::SIDEBAR_CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::SIDEBAR_CACHE_KEY));
+        static::saved(fn () => self::invalidateSidebarCache());
+        static::deleted(fn () => self::invalidateSidebarCache());
+    }
+
+    /** Read before querying, so a fill racing an invalidation writes to a dead key. */
+    public static function sidebarCacheKey(): string
+    {
+        return self::SIDEBAR_CACHE_KEY.'.'.Cache::get(self::SIDEBAR_GENERATION_KEY, 'initial');
+    }
+
+    public static function invalidateSidebarCache(): void
+    {
+        Cache::forever(self::SIDEBAR_GENERATION_KEY, Str::uuid()->toString());
     }
 
     public function isBookingOpen(): bool
