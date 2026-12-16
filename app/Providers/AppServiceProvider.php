@@ -3,7 +3,12 @@
 namespace App\Providers;
 
 use App\Providers\Socialize\SocialiteIdentityProvider;
+use App\Support\InertiaResponseFactory;
+use App\Support\PageStats;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Inertia\ResponseFactory;
 use Laravel\Socialite\Contracts\Factory;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(PageStats::class);
+        $this->app->singleton(ResponseFactory::class, InertiaResponseFactory::class);
     }
 
     /**
@@ -27,5 +33,7 @@ class AppServiceProvider extends ServiceProvider
 
             return $socialite->buildProvider(SocialiteIdentityProvider::class, $config);
         });
+
+        DB::listen(fn (QueryExecuted $query) => $this->app->make(PageStats::class)->recordQuery($query->time));
     }
 }
