@@ -1,5 +1,7 @@
 # EF Seating Reservation
 
+Make life easier for EF staffers across ticket booking, infodesk, seating, and related workflows. See the [product vision](docs/product-vision.md).
+
 An admin panel and booking system for managing event seating layouts and ticket/seat reservations, built with **Laravel 13**, **Inertia.js 3**, and **Vue 3**.
 
 ## About
@@ -14,7 +16,7 @@ Each **Event** belongs to a **Room** and accepts **Bookings**, each for a seat. 
 
 ## Features
 
-- Attendees browse events, pick seats, book, and manage their reservations.
+- Staffers browse events, pick seats, book, and manage their reservations.
 - Admins manage rooms, floor plans, events and bookings, check guests in by code,
   export CSVs and print seating cards. [CSV import](docs/booking-import/README.md)
   supports reviewing and adjusting seat assignments before booking.
