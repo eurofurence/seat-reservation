@@ -102,7 +102,7 @@ cp .env.example .env
 composer install
 # Edit .env as described above before starting the services.
 docker compose up -d --build
-# Load MySQL's named timezone tables before migrating.
+# Wait for MySQL to be ready before loading its named timezone tables.
 docker compose exec -T mysql sh -c 'mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root -p"$MYSQL_ROOT_PASSWORD" mysql'
 docker compose exec laravel.test php artisan key:generate
 docker compose exec laravel.test php artisan migrate

@@ -59,7 +59,7 @@ Guest Name,Comment,Block,Row,Seat,Number of Seats
 | `Block` | see below | For an exact seat, match the block in the event's room (case-insensitive; surrounding whitespace is trimmed). Auto-assignment preferences also accept a block name contained in the actual name if there is no exact block-name match. |
 | `Row` | see below | For an exact seat or row preference, match a row in the selected/preferred block (case-insensitive; surrounding whitespace is trimmed). |
 | `Seat` | see below | For an exact seat, match the seat label in that row (case-insensitive; surrounding whitespace is trimmed). |
-| `Number of Seats` | no | Auto-assign rows only (ignored for an exact seat pick) — request several seats for one guest without repeating rows. Aliases `Quantity` and `Seats` are also recognized. The first present header in that order wins even when blank: a blank value defaults to 1, while an explicit value must be a positive whole number. For example, a blank `Number of Seats` takes precedence over `Quantity`, even if `Quantity` is `0` or `4`; use only one quantity header. There is no separate quantity cap, but a group cannot request more seats than are free in the room. |
+| `Number of Seats` | no | Auto-assign rows only (ignored for an exact seat pick) — request several seats for one guest without repeating rows. Aliases `Quantity` and `Seats` are also recognized. The first present header in that order wins even when blank: a blank value defaults to 1, while an explicit value must be a positive whole number. For example, a blank `Number of Seats` takes precedence over `Quantity`, even if `Quantity` is `0` or `4`; use only one quantity header. There is no separate quantity cap, but a new guest cannot request more seats than are free in the room. For a re-import, the guest's existing seats are retained and count toward the requested total, so that total can exceed the currently free seats. |
 | `Timestamp` | no | Submission date/time. Used to serve competing auto-assign guests **oldest first** (see "First-come-first-served priority" below). Aliases `Submitted At`, `Submission Time`, `Date`, and `Created At` are also recognized. Only the first present timestamp header is read, even when blank; use one timestamp header. Formats accepted by PHP `strtotime` work; blank/unparseable values drop to the end of priority order. Avoid ambiguous slash-separated dates such as `02/03/2024`, which PHP reads as US month/day. |
 | `User Display Name` | no | Shown on the guest's card on the review screen only (e.g. who actually submitted the form) — never stored or exported. |
 
@@ -280,11 +280,15 @@ import:
    Confirm writes every event's bookings in one all-or-nothing transaction and redirects
    to the Events overview with a summary of the whole run.
 
-Leaving before the final confirmation prompts for navigation, but does not discard the staged
-run or write its bookings. If you return to the current preview before the staged state
-expires, you can continue and confirm it. A later proposal failure or deleted event cancels
-the run with a warning. If a staged seat is taken, its guest is reassigned; if that is
-impossible, the transaction rolls back. Fix the issue and upload the full CSV again.
+Leaving before the final confirmation prompts for navigation and does not itself write the
+staged bookings. You can resume the current preview before the staged state expires, but do
+not start another import first: a new global import replaces the staged run, and a
+single-event import clears the global queue and staged bookings. An already-open preview
+may still load after that reset; confirming it books that event directly instead of
+completing the earlier global run. Unconfirmed guest or seat edits on the current preview
+are not saved when you leave. A later proposal failure or deleted event cancels the run
+with a warning. If a staged seat is taken, its guest is reassigned; if that is impossible,
+the transaction rolls back. Fix the issue and upload the full CSV again.
 
 ## Troubleshooting
 
