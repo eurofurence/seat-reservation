@@ -280,15 +280,19 @@ import:
    Confirm writes every event's bookings in one all-or-nothing transaction and redirects
    to the Events overview with a summary of the whole run.
 
-Leaving before the final confirmation prompts for navigation and does not itself write the
-staged bookings. You can resume the current preview before the staged state expires, but do
-not start another import first: a new global import replaces the staged run, and a
-single-event import clears the global queue and staged bookings. An already-open preview
-may still load after that reset; confirming it books that event directly instead of
-completing the earlier global run. Unconfirmed guest or seat edits on the current preview
-are not saved when you leave. A later proposal failure or deleted event cancels the run
-with a warning. If a staged seat is taken, its guest is reassigned; if that is impossible,
-the transaction rolls back. Fix the issue and upload the full CSV again.
+Leaving before the final confirmation does not itself write the staged bookings. The
+in-app navigation prompt does not cover every navigation: with Inertia 3.11.0, Browser Back
+can restore the page without firing the guard, so do not rely on a prompt to protect
+unconfirmed guest or seat edits. Resume the current preview before the staged state expires,
+and do not start another import first. A new global import clears the previous staged
+bookings and replaces its queue, but a proposal from another already-open preview may remain
+in session. Confirming that stale preview can stage its event into the new run and advance
+the new queue without confirming its first event; use only the new run's preview. A
+single-event import instead clears the global queue and staged bookings. A still-valid
+preview confirmed after that reset is treated as a single-event import, not a continuation
+of the old global run. A later proposal failure or deleted event cancels the run with a
+warning. If a staged seat is taken, its guest is reassigned; if that is impossible, the
+transaction rolls back. Fix the issue and upload the full CSV again.
 
 ## Troubleshooting
 
