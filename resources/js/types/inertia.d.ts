@@ -6,5 +6,10 @@ declare module '@inertiajs/core' {
     auth?: {
       user?: { id: number; name: string; is_admin: boolean } | null
     }
+    pageStats?: {
+      ms: number
+      queries: number
+      sql_percent: number
+    }
   }
 }
