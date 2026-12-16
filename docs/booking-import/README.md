@@ -239,29 +239,6 @@ leaves their existing booking(s) untouched.
 - File must be `.csv` or `.txt`, max 2 MB.
 - Max 2000 non-empty data rows per file (fully blank lines are ignored).
 
-## Ready-made test files
-
-Example CSVs are included in this directory for
-trying this out locally. The basic and invalid examples below assume a
-room with a block `A` containing rows `A`/`B`/`C` (seats `1`–`5`) — create one, or edit the
-`Block`/`Row`/`Seat` values to match an existing room's seat map (visible on the event page,
-or in an "Export Bookings" CSV, which uses the same column names):
-
-- **[booking-import-example.csv](booking-import-example.csv)**:
-  - Alice Anderson → exact seats A-A-1 and A-A-2
-  - Bob Baker → exact seat A-B-5
-  - Carol Carter → 2 auto-assigned seats
-  - Dave Davis → 3 auto-assigned seats together in one row
-- **[booking-import-example-invalid.csv](booking-import-example-invalid.csv)** — demonstrates
-  one hard failure and one exact-seat reference that needs review:
-  - a blank `Guest Name` — missing guest names reject the whole import because there's no
-    guest to fix on the review screen. Remove this row before testing the next one.
-  - "Frank Ghost" references a seat label that doesn't exist ("Seat 99") — after removing
-    the blank-name row, this reaches the preview as a `0/1 seats` guest needing a manual pick.
-- **[booking-import-example-patreons.csv](booking-import-example-patreons.csv)** — a single
-  auto-assign group requesting 20 seats via `Number of Seats`. Use a room with enough suitable
-  contiguous seats within one block, or edit the requested count to fit the room.
-
 ## Global import (all events at once)
 
 If you're collecting bookings for **multiple events through one shared form** (e.g. a
