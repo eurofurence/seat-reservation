@@ -3,10 +3,9 @@
 This feature lets an admin bulk-book many seats for many guests at once via a CSV upload,
 instead of clicking seats one-by-one in the manual booking form. It supports both **exact
 seat picks** and **"just give me N seats, anywhere"** auto-assignment, with a review screen
-before anything is actually booked. Unlike a regular admin manual booking, imported bookings
-are automatically marked **picked up** the moment they're confirmed — the assumption is that
-these guests already registered externally (e.g. via a Nextcloud Forms sign-up) rather than
-needing to collect a ticket in person.
+before anything is actually booked. Imported bookings are only marked **picked up** when the
+CSV's `Picked Up At` column has a value. Because the import accepts the same columns the
+"Export Bookings" CSV writes, an export can also be re-imported as a backup.
 
 ## Where to find it
 
@@ -58,6 +57,10 @@ Guest Name,Comment,Block,Row,Seat,Number of Seats
 | `Number of Seats` | no | Auto-assign rows only (ignored for an exact seat pick) — request several seats for one guest from a single row instead of repeating the row. Aliases `Quantity` and `Seats` are also recognized. Blank defaults to 1; an explicit zero, negative, or non-numeric value rejects the whole import (see below). There is no arbitrary cap — the room's actual seat count is the only real limit; a request the room can't physically fit rejects the whole import (see below). |
 | `Timestamp` | no | Submission date/time. Used to serve competing auto-assign guests **oldest first** (see "First-come-first-served priority" below). Aliases `Submitted At`, `Submission Time`, `Date`, and `Created At` are also recognized. Any format `strtotime` accepts works; blank/unparseable rows drop to the end of priority order. |
 | `User Display Name` | no | Shown on the guest's card on the review screen only (e.g. who actually submitted the form) — never stored or exported. |
+| `User ID` | no | The user's remote (identity provider) ID. Links the booking to that user's account, so it appears in their "My Reservations" and counts towards their per-event limit. If no account has that ID yet, a placeholder is created and filled in on their first login. |
+| `Booking Code` | no | 3 letters or digits, stored in uppercase and shared by all of a guest's seats. A wrong format, or a code already used by a booking in another event, rejects the whole import. |
+| `Picked Up At` | no | Date/time the ticket was picked up, in UTC. Blank means not picked up. |
+| `Booked At` | no | Original booking date/time, in UTC. Blank means the time of the import. |
 
 Any other columns in the file (a Telegram handle question, Nextcloud's own submission-ID
 column, etc.) are simply ignored — they don't need to be removed before uploading. Nextcloud
@@ -72,11 +75,12 @@ column is `Name` will be rejected for missing `Guest Name`. Always use the exact
 `Guest Name`.
 
 The `Guest Name` value is stored on the booking's `name` field — the same field an admin
-manual booking fills in. Imported bookings have **no linked user account** (`type: admin`, no
-user, no booking code), so in the **CSV export** they show `N/A` under the `Name` column (which
-reflects the linked user's account name) while your imported value appears under the export's
-separate `Guest Name` column. In short: `Name` (export) = user-account name; `Guest Name`
-(import and export) = the free-text name you supplied.
+manual booking fills in. A row **without** a `User ID` has no linked user account (`type: admin`,
+no user), so in the **CSV export** it shows `N/A` under the `Name` column (which reflects the
+linked user's account name) while your imported value appears under the export's separate
+`Guest Name` column. A row **with** a `User ID` becomes that user's own booking (`type: online`).
+In short: `Name` (export) = user-account name; `Guest Name` (import and export) = the
+free-text name you supplied.
 
 Each data row must be **one of four shapes**:
 
@@ -184,8 +188,9 @@ see the oldest-first FCFS ordering in action.
    these so it's hard to miss.
 8. When everything looks right, click **Confirm Import** — disabled while ANY guest is still
    under their requested count. **The import can never book fewer seats than a guest's CSV
-   quantity requested**, though booking more is allowed. This creates the bookings (same as
-   an admin manual booking: no user account, no booking code, type `admin`).
+   quantity requested**, though booking more is allowed. This creates the bookings: rows
+   with a `User ID` become that user's `online` bookings, and the rest are `admin` bookings
+   like a manual booking.
 
 ### If someone else books a seat while you're reviewing
 
@@ -310,6 +315,8 @@ room can no longer fit them, the whole import rolls back so you can re-run it.
 |---|---|
 | "CSV header must contain a \"Guest Name\" column." | Header row is missing (or has misspelled) the one mandatory column. |
 | A guest's `Number of Seats` request was silently ignored (they only got 1 seat) | The column wasn't named `Number of Seats`/`Quantity`/`Seats` (case-insensitive), so it was treated as an unrelated extra column and defaulted to 1. |
+| "Row N: Booking Code must be 3 letters or digits, got '...'" | A `Booking Code` value isn't exactly 3 letters/digits - fix or blank it out and re-upload. |
+| "Row N: Booking Code '...' already belongs to a booking for another event." | That code is already used by a reservation in a different event, and codes are unique per reservation - blank it out to import without a code. |
 | "Row N: Number of Seats must be a positive whole number, got '...'" | A row had an explicit zero, negative, or non-numeric `Number of Seats` value - fix or blank out the value (blank defaults to 1) and re-upload; this rejects the whole import. |
 | "Not enough available seats for ..." (including an implausibly large `Number of Seats` typo) | Only happens when the room genuinely doesn't have that many free seats anywhere at all — even scattered/non-contiguous — for that guest. If enough free seats exist but just can't be seated together, that guest is instead flagged unresolved on the review screen (see below) and the rest of the import still proceeds. |
 | Guest shows a red `0/1 seats` (or similar) badge on the preview page | Their `Block Row Seat` combo didn't match any seat in this event's room, or that seat was already booked/used twice in the file — click the guest and pick a real seat on the map. |

@@ -7,7 +7,7 @@ use App\Models\Event;
 
 class BookingCsvExporter
 {
-    private const HEADER = "Room,Event,Name,Guest Name,Comment,Block,Row,Seat,Picked Up,Booked At\n";
+    private const HEADER = "Room,Event,User ID,Booking Code,Name,Guest Name,Comment,Block,Row,Seat,Picked Up At,Booked At\n";
 
     /**
      * Build a bookings CSV. Pass $event when every booking belongs to the same event (the
@@ -27,16 +27,18 @@ class BookingCsvExporter
     private function row(Event $event, Booking $booking): string
     {
         return sprintf(
-            "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+            "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
             $this->escape($event->room->name ?? 'N/A'),
             $this->escape($event->name),
+            $this->escape($booking->user->remote_id ?? ''),
+            $this->escape($booking->booking_code ?? ''),
             $this->escape($booking->user ? $booking->user->name : 'N/A'),
             $this->escape($booking->name ?? 'N/A'),
             $this->escape($booking->comment ?? ''),
             $this->escape($booking->seat->row->block->name ?? 'N/A'),
             $this->escape($booking->seat->row->name ?? 'N/A'),
             $this->escape($booking->seat->label ?? 'N/A'),
-            $booking->picked_up_at ? 'Yes' : 'No',
+            $booking->picked_up_at ?? '',
             $booking->created_at->format('Y-m-d H:i:s')
         );
     }

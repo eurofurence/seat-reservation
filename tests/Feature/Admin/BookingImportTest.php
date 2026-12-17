@@ -133,6 +133,218 @@ class BookingImportTest extends TestCase
     }
 
     #[Test]
+    public function user_id_column_links_the_booking_to_a_matching_user_on_confirm()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1, $seatA2] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $member = User::factory()->create(['remote_id' => 'ext-4242']);
+
+        // First guest carries a User ID that matches a user; second carries an unknown one.
+        $csv = "Guest Name,User ID,Comment,Block,Row,Seat\n".
+            "John Doe,ext-4242,VIP guest,A,1,1\n".
+            "Jane Smith,ext-9999,,A,1,2\n";
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile($csv),
+        ])->assertRedirect(route('admin.events.import-bookings.preview', $event->id));
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [
+                ['guest_name' => 'John Doe', 'comment' => 'VIP guest', 'seat_ids' => [$seatA1->id]],
+                ['guest_name' => 'Jane Smith', 'comment' => '', 'seat_ids' => [$seatA2->id]],
+            ],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', [
+            'event_id' => $event->id,
+            'seat_id' => $seatA1->id,
+            'name' => 'John Doe',
+            'user_id' => $member->id,
+            'type' => 'online',
+        ]);
+
+        // An unknown User ID gets a placeholder account, which their first login fills in.
+        $placeholder = User::where('remote_id', 'ext-9999')->firstOrFail();
+        $this->assertSame('Jane Smith', $placeholder->name);
+        $this->assertFalse((bool) $placeholder->is_admin);
+
+        $this->assertDatabaseHas('bookings', [
+            'event_id' => $event->id,
+            'seat_id' => $seatA2->id,
+            'name' => 'Jane Smith',
+            'user_id' => $placeholder->id,
+            'type' => 'online',
+        ]);
+    }
+
+    #[Test]
+    public function a_guest_without_a_user_id_stays_an_admin_booking()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,User ID,Block,Row,Seat\nJohn Doe,,A,1,1\n"),
+        ]);
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]]],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', ['seat_id' => $seatA1->id, 'user_id' => null, 'type' => 'admin']);
+    }
+
+    #[Test]
+    public function a_booking_code_is_stored_in_uppercase()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,ab1,A,1,1\n"),
+        ]);
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]]],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', ['seat_id' => $seatA1->id, 'booking_code' => 'AB1']);
+    }
+
+    #[Test]
+    public function a_booking_code_that_is_not_three_letters_or_digits_is_rejected()
+    {
+        $this->actingAsAdmin();
+        [$room] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,ABCD,A,1,1\n"),
+        ])->assertSessionHas('error', "Row 2: Booking Code must be 3 letters or digits, got 'ABCD'.");
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    #[Test]
+    public function a_booking_code_used_by_another_event_is_rejected()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $otherEvent = $this->createEvent($room);
+        $event = $this->createEvent($room);
+
+        Booking::factory()->create(['event_id' => $otherEvent->id, 'seat_id' => $seatA1->id, 'booking_code' => 'XYZ']);
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile("Guest Name,Booking Code,Block,Row,Seat\nJohn Doe,xyz,A,1,1\n"),
+        ])->assertSessionHas('error', "Row 2: Booking Code 'XYZ' already belongs to a booking for another event.");
+
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    #[Test]
+    public function booking_code_column_is_preserved_on_confirm()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1, $seatA2] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        // First row carries a code (e.g. re-importing a prior export); second leaves it blank.
+        $csv = "Guest Name,Booking Code,Comment,Block,Row,Seat\n".
+            "John Doe,X7Q,,A,1,1\n".
+            "Jane Smith,,,A,1,2\n";
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile($csv),
+        ])->assertRedirect(route('admin.events.import-bookings.preview', $event->id));
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [
+                ['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]],
+                ['guest_name' => 'Jane Smith', 'comment' => '', 'seat_ids' => [$seatA2->id]],
+            ],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $this->assertDatabaseHas('bookings', [
+            'event_id' => $event->id,
+            'seat_id' => $seatA1->id,
+            'name' => 'John Doe',
+            'booking_code' => 'X7Q',
+        ]);
+
+        // A blank Booking Code leaves it null.
+        $this->assertDatabaseHas('bookings', [
+            'event_id' => $event->id,
+            'seat_id' => $seatA2->id,
+            'name' => 'Jane Smith',
+            'booking_code' => null,
+        ]);
+    }
+
+    #[Test]
+    public function picked_up_and_booked_at_columns_are_preserved_on_confirm()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1, $seatA2] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        // First row supplies both dates; second leaves them blank.
+        $csv = "Guest Name,Comment,Block,Row,Seat,Picked Up At,Booked At\n".
+            "John Doe,,A,1,1,2024-01-03 14:15:00,2024-01-02 09:30:00\n".
+            "Jane Smith,,A,1,2,,\n";
+
+        $this->post(route('admin.events.import-bookings.propose', $event->id), [
+            'file' => $this->csvFile($csv),
+        ])->assertRedirect(route('admin.events.import-bookings.preview', $event->id));
+
+        $this->post(route('admin.events.import-bookings.confirm', $event->id), [
+            'guests' => [
+                ['guest_name' => 'John Doe', 'comment' => '', 'seat_ids' => [$seatA1->id]],
+                ['guest_name' => 'Jane Smith', 'comment' => '', 'seat_ids' => [$seatA2->id]],
+            ],
+        ])->assertRedirect(route('admin.events.show', $event->id));
+
+        $johnBooking = Booking::where('event_id', $event->id)->where('seat_id', $seatA1->id)->first();
+        $this->assertEquals('2024-01-03 14:15:00', Carbon::parse($johnBooking->picked_up_at)->format('Y-m-d H:i:s'));
+        $this->assertEquals('2024-01-02 09:30:00', $johnBooking->created_at->format('Y-m-d H:i:s'));
+
+        $this->assertDatabaseHas('bookings', [
+            'event_id' => $event->id,
+            'seat_id' => $seatA2->id,
+            'name' => 'Jane Smith',
+            'picked_up_at' => null,
+        ]);
+    }
+
+    #[Test]
+    public function export_includes_the_user_id_column_from_remote_id()
+    {
+        $this->actingAsAdmin();
+        [$room, , , , $seatA1] = $this->createRoomWithSeats();
+        $event = $this->createEvent($room);
+
+        $member = User::factory()->create(['remote_id' => 'ext-4242', 'name' => 'Member Person']);
+
+        Booking::factory()->create([
+            'event_id' => $event->id,
+            'seat_id' => $seatA1->id,
+            'user_id' => $member->id,
+            'booking_code' => 'X7Q',
+            'picked_up_at' => now(),
+        ]);
+
+        $content = $this->get(route('admin.events.export', $event->id))->getContent();
+
+        $this->assertStringStartsWith('Room,Event,User ID,Booking Code,Name,Guest Name,', $content);
+        $this->assertStringContainsString('ext-4242', $content);
+        $this->assertStringContainsString('X7Q', $content);
+    }
+
+    #[Test]
     public function user_display_name_column_is_surfaced_on_the_proposal()
     {
         $this->actingAsAdmin();
@@ -1544,7 +1756,7 @@ class BookingImportTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $this->assertStringStartsWith("Guest Name,Comment,Block,Row,Seat,Number of Seats,Timestamp\n", $response->getContent());
+        $this->assertStringStartsWith("Guest Name,User ID,Booking Code,Comment,Block,Row,Seat,Number of Seats,Timestamp,Picked Up At,Booked At\n", $response->getContent());
     }
 
     #[Test]
@@ -1856,7 +2068,7 @@ class BookingImportTest extends TestCase
 
         $response->assertOk();
         $this->assertStringStartsWith(
-            "Event,Guest Name,Comment,Block,Row,Seat,Number of Seats,Timestamp\n",
+            "Event,Guest Name,User ID,Booking Code,Comment,Block,Row,Seat,Number of Seats,Timestamp,Picked Up At,Booked At\n",
             $response->getContent()
         );
     }
