@@ -910,7 +910,8 @@ class BookingControllerTest extends TestCase
                 ],
             ]);
 
-        $response->assertSessionHasErrors(['seats.0.seat_id']);
+        $response->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
     }
 
     #[Test]

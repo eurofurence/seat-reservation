@@ -17,7 +17,7 @@ class ManualBookingController extends Controller
             'guest_name' => 'required|string|max:255',
             'comment' => 'nullable|string|max:1000',
             'seat_ids' => 'required|array|min:1',
-            'seat_ids.*' => 'required|integer|exists:seats,id',
+            'seat_ids.*' => 'required|integer', // existence is covered by the room check below
         ]);
 
         $event = Event::findOrFail($id);

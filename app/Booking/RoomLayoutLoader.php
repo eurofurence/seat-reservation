@@ -2,28 +2,17 @@
 
 namespace App\Booking;
 
+use App\Models\Block;
 use App\Models\Booking;
-use App\Models\Event;
 use App\Models\Room;
+use App\Models\Row;
+use App\Models\Seat;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class RoomLayoutLoader
 {
-    /**
-     * Shared room/blocks/stageBlocks/bookedSeats loading for the seat-layout map,
-     * used by the event show, import preview and customer seat-selection pages.
-     */
-    public function load(Event $event): array
-    {
-        $room = $event->room;
-
-        $bookedSeats = Booking::where('event_id', $event->id)
-            ->pluck('seat_id')
-            ->toArray();
-
-        return [$room, $this->blocks($room), $this->stageBlocks($room), $bookedSeats];
-    }
-
     /**
      * The seat-map block groups from a single blocks query, partitioned by type.
      *
@@ -31,49 +20,41 @@ class RoomLayoutLoader
      */
     public function blockGroups(Room $room): array
     {
-        $blocks = $room->allBlocks()
-            ->select('id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order')
-            ->with(['rows' => function ($query) {
-                $query->select('id', 'block_id', 'name', 'order', 'alignment')
-                    ->orderBy('order')
-                    ->with(['seats' => function ($q) {
-                        $q->select('id', 'row_id', 'label', 'number')->orderBy('number');
-                    }]);
-            }])
-            ->get();
+        // One joined query instead of three eager loads, grouped back into blocks -> rows -> seats.
+        $flat = DB::table('blocks')
+            ->leftJoin('rows', 'rows.block_id', '=', 'blocks.id')
+            ->leftJoin('seats', 'seats.row_id', '=', 'rows.id')
+            ->where('blocks.room_id', $room->id)
+            ->orderBy('blocks.order')->orderBy('blocks.id')
+            ->orderBy('rows.order')->orderBy('rows.id')
+            ->orderBy('seats.number')->orderBy('seats.id')
+            ->get([
+                'blocks.id', 'blocks.room_id', 'blocks.name', 'blocks.type', 'blocks.position_x', 'blocks.position_y',
+                'blocks.rotation', 'blocks.colspan', 'blocks.rowspan', 'blocks.order',
+                'rows.id as row_id', 'rows.name as row_name', 'rows.order as row_order', 'rows.alignment as row_alignment',
+                'seats.id as seat_id', 'seats.label as seat_label', 'seats.number as seat_number',
+            ]);
+
+        $seatsByRow = Seat::hydrate($flat->whereNotNull('seat_id')->map(fn ($r) => [
+            'id' => $r->seat_id, 'row_id' => $r->row_id, 'label' => $r->seat_label, 'number' => $r->seat_number,
+        ])->all())->groupBy('row_id');
+
+        $rowsByBlock = Row::hydrate($flat->whereNotNull('row_id')->unique('row_id')->map(fn ($r) => [
+            'id' => $r->row_id, 'block_id' => $r->id, 'name' => $r->row_name, 'order' => $r->row_order, 'alignment' => $r->row_alignment,
+        ])->values()->all())
+            ->each(fn (Row $row) => $row->setRelation('seats', $seatsByRow[$row->id] ?? new Collection))
+            ->groupBy('block_id');
+
+        $blocks = Block::hydrate($flat->unique('id')->map(fn ($r) => Arr::only((array) $r, [
+            'id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order',
+        ]))->values()->all())
+            ->each(fn (Block $block) => $block->setRelation('rows', $rowsByBlock[$block->id] ?? new Collection));
 
         return [
             'seating' => $blocks->where('type', 'seating')->values(),
             'stage' => $blocks->where('type', 'stage')->values(),
             'marker' => $blocks->whereIn('type', ['entrance', 'comment'])->values(),
         ];
-    }
-
-    /**
-     * Seating blocks with rows and seats, selecting only the fields the seat map renders.
-     */
-    public function blocks(Room $room): Collection
-    {
-        return $room->blocks()
-            ->select('id', 'room_id', 'name', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order')
-            ->with(['rows' => function ($query) {
-                $query->select('id', 'block_id', 'name', 'order', 'alignment')
-                    ->orderBy('order');
-                $query->with(['seats' => function ($q) {
-                    $q->select('id', 'row_id', 'label', 'number')
-                        ->orderBy('number');
-                }]);
-            }])
-            ->orderBy('order')
-            ->get();
-    }
-
-    public function stageBlocks(Room $room): Collection
-    {
-        return $room->stageBlocks()
-            ->select('id', 'room_id', 'name', 'position_x', 'position_y', 'colspan', 'rowspan', 'order')
-            ->orderBy('order')
-            ->get();
     }
 
     /** Same seat_label as Booking::withSeatLabel(), but from the already loaded seat map. */

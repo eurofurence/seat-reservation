@@ -46,23 +46,16 @@ class ImportProposalBuilder
 
         $room = $event->room;
 
-        $seatLookup = [];
-        Seat::whereHas('row.block', fn ($q) => $q->where('room_id', $room->id))
-            ->with('row.block')
-            ->get()
-            ->each(function ($seat) use (&$seatLookup) {
-                $key = strtolower(trim($seat->row->block->name)).'|'.strtolower(trim($seat->row->name)).'|'.strtolower(trim($seat->label));
-                $seatLookup[$key] = $seat->id;
-            });
-
+        $seatLookup = $this->seats->seatIdsByName($room);
         $allSeatIdsInOrder = $this->seats->orderedRoomSeatIds($room);
-        $unavailable = Booking::where('event_id', $event->id)->pluck('seat_id')->all();
+
+        $eventBookings = Booking::where('event_id', $event->id)->get(['id', 'name', 'seat_id']);
+        $unavailable = $eventBookings->pluck('seat_id')->all();
 
         // Existing [id, seat_id] pairs per guest name, across any booking on this event - lets
         // a re-imported CSV recognize an already-placed guest instead of assigning them again.
-        $existingBookingsByName = Booking::where('event_id', $event->id)
+        $existingBookingsByName = $eventBookings
             ->whereNotNull('name')
-            ->get(['id', 'name', 'seat_id'])
             ->groupBy(fn ($b) => mb_strtolower(trim($b->name)))
             ->map(fn ($group) => $group->map(fn ($b) => ['id' => $b->id, 'seat_id' => $b->seat_id])->all())
             ->all();

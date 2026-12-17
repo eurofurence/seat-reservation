@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Booking\ImportSessionStore;
 use App\Booking\RoomLayoutLoader;
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Event;
 use Inertia\Inertia;
 
@@ -23,7 +24,8 @@ class ImportPreviewController extends Controller
                 ->with('error', 'No pending import found. Please upload a CSV first.');
         }
 
-        [$room, $blocks, $stageBlocks, $bookedSeats] = $layout->load($event);
+        ['seating' => $blocks, 'stage' => $stageBlocks] = $layout->blockGroups($event->room);
+        $bookedSeats = Booking::where('event_id', $event->id)->pluck('seat_id')->all();
 
         // When this preview is part of a cross-event "global import", surface how far along
         // the queue we are so the admin can see how many events are left to click through.
@@ -43,7 +45,7 @@ class ImportPreviewController extends Controller
 
         return Inertia::render('Admin/EventImport/Preview', [
             'event' => $event,
-            'room' => $room,
+            'room' => $event->room,
             'blocks' => $blocks,
             'stageBlocks' => $stageBlocks,
             'bookedSeats' => $bookedSeats,
