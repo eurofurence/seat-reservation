@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class TogglePickupController extends Controller
 {
@@ -15,10 +16,10 @@ class TogglePickupController extends Controller
             'picked_up' => 'required|boolean',
         ]);
 
-        // Scoped to this event, so an unknown booking_id is a 404; no exists rule needed.
+        // A validation error, so the page's onError reverts the checkbox.
         $booking = Booking::where('id', $request->booking_id)
             ->where('event_id', $id)
-            ->firstOrFail();
+            ->first() ?? throw ValidationException::withMessages(['booking_id' => 'This booking does not belong to this event.']);
 
         $booking->picked_up_at = $request->picked_up ? now() : null;
         $booking->save();

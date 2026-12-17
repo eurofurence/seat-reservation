@@ -122,8 +122,7 @@ class EventAdminController extends Controller
         $room = $event->room;
         ['seating' => $blocks, 'stage' => $stageBlocks, 'marker' => $markerBlocks] = $layout->blockGroups($room);
 
-        // One query feeds the seat map, the booking code filter, the highlight and the page;
-        // only a text search needs its own query, as it matches seats and users too.
+        // Everything below filters this one query, except a text search, which also matches seats and users.
         $bookingsQuery = Booking::where('event_id', $id)
             ->select('id', 'event_id', 'user_id', 'created_by_name', 'seat_id', 'name', 'comment', 'picked_up_at', 'created_at', 'booking_code', 'type')
             ->addSelect(['user_name' => User::select('name')->whereColumn('users.id', 'bookings.user_id')])
@@ -136,7 +135,7 @@ class EventAdminController extends Controller
         $search = (string) $request->get('search');
 
         if ($bookingCode) {
-            $matches = $allBookings->where('booking_code', strtoupper($bookingCode))->values();
+            $matches = $allBookings->whereStrict('booking_code', strtoupper($bookingCode))->values();
         } elseif ($search !== '') {
             $matches = $bookingsQuery->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")

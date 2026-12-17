@@ -84,7 +84,8 @@ class BookingManagementTest extends TestCase
                 'booking_id' => $this->booking->id,
                 'picked_up' => true,
             ])
-            ->assertNotFound();
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['booking_id']);
 
         $this->assertNull($this->booking->fresh()->picked_up_at);
     }

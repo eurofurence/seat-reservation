@@ -40,7 +40,7 @@ class CheckFullyBookedRooms extends Command
         $this->info('Checking for fully booked rooms...');
 
         // Get active events (current or future events)
-        $activeEvents = Event::with('room:id,name')->withCount('bookings')
+        $activeEvents = Event::with('room:id,name')
             ->where(function ($query) {
                 $query->where('starts_at', '>=', Carbon::now())
                     ->orWhere('reservation_ends_at', '>=', Carbon::now());
@@ -63,7 +63,7 @@ class CheckFullyBookedRooms extends Command
                 $maxTickets = Room::totalSeatsCount($event->room_id);
             }
 
-            $bookedTickets = $event->bookings_count;
+            $bookedTickets = $event->bookings()->count();
             $isFullyBooked = $bookedTickets >= $maxTickets;
 
             if ($isFullyBooked && $maxTickets > 0) {
