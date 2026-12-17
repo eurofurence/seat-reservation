@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Booking\RoomLayoutLoader;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Room;
@@ -253,6 +254,9 @@ class RoomLayoutController extends Controller
                 }
             }
         });
+
+        // Seat::insert and the query-builder writes above skip the model hooks.
+        RoomLayoutLoader::invalidate();
 
         return back()
             ->with('success', 'Room layout updated successfully!')
