@@ -21,7 +21,7 @@ class SeatAssigner
 
     private function groupsFor(Room $room): array
     {
-        return $this->groupsCache[$room->id] ??= $this->layout->blockGroups($room);
+        return $this->groupsCache[$room->id] ??= $this->layout->blockGroups($room, fresh: true);
     }
 
     private function blocksFor(Room $room): Collection

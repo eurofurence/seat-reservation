@@ -267,7 +267,6 @@ class BookingController extends Controller
         $userBookedSeats = $ownBookings->pluck('seat_id')->all();
         $bookedSeats = $otherBookings->pluck('seat_id')->all();
 
-        // The route-bound models are full rows.
         return Inertia::render('Booking/ShowBooking', [
             'event' => [
                 ...$event->only(['id', 'name', 'starts_at', 'reservation_ends_at']),

@@ -219,11 +219,16 @@ class EventAdminController2Test extends TestCase
         $this->get(route('admin.events.show', $event->id)."?booking_id={$oldest->id}")
             ->assertInertia(fn ($page) => $page->where('bookings.current_page', 2));
 
+        // Strict match: a loose == would treat "1E1" and "010" as the same number.
+        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => Seat::factory()->create(['row_id' => $row->id])->id, 'booking_code' => '1E1']);
+        $this->get(route('admin.events.show', $event->id).'?bookingcode=010')
+            ->assertInertia(fn ($page) => $page->where('bookings.total', 0));
+
         $this->get(route('admin.events.show', $event->id).'?bookingcode=c10')
             ->assertInertia(fn ($page) => $page
                 ->where('bookings.total', 1)
                 ->where('bookings.data.0.booking_code', 'C10')
-                ->has('seatBookingMap', 12));
+                ->has('seatBookingMap', 13));
     }
 
     #[Test]
