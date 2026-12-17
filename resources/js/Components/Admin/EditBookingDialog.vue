@@ -28,7 +28,7 @@ const nameChanged = computed(() => form.name.trim().toLowerCase() !== originalNa
 // Re-seed the editable fields whenever a different booking is opened for editing.
 watch(() => props.booking, (booking) => {
     if (!booking) return
-    form.name = booking.guest_name || booking.name || (booking.user ? booking.user.name : '')
+    form.name = booking.guest_name || booking.name || booking.user_name || ''
     form.comment = booking.comment || ''
     originalName.value = form.name
     form.clearErrors()

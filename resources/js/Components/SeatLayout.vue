@@ -73,7 +73,7 @@ const layoutGrid = computed(() => {
   })
 
   props.blocks?.forEach(block => {
-    place(block, { type: 'block', ...block })
+    place(block, { ...block, type: 'block' })
   })
 
   const bounds = blockBounds.value

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Booking\RoomLayoutLoader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +24,12 @@ class Seat extends Model
         'number' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => RoomLayoutLoader::invalidate());
+        static::deleted(fn () => RoomLayoutLoader::invalidate());
+    }
+
     public function row()
     {
         return $this->belongsTo(Row::class);
@@ -36,6 +43,11 @@ class Seat extends Model
     public function isBookedForEvent($eventId)
     {
         return $this->bookings()->where('event_id', $eventId)->exists();
+    }
+
+    public function scopeInRoom($query, ?int $roomId)
+    {
+        return $query->whereHas('row.block', fn ($q) => $q->where('room_id', $roomId));
     }
 
     public function getFullLabel()

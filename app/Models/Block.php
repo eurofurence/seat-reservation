@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Booking\RoomLayoutLoader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,6 +34,12 @@ class Block extends Model
         'rowspan' => 'integer',
         'order' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => RoomLayoutLoader::invalidate());
+        static::deleted(fn () => RoomLayoutLoader::invalidate());
+    }
 
     public function room()
     {

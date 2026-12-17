@@ -11,6 +11,7 @@ use App\Models\Seat;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -374,6 +375,15 @@ class BookingControllerTest extends TestCase
     }
 
     #[Test]
+    public function validate_step_rejects_a_seat_that_does_not_exist()
+    {
+        $this->actingAs($this->user)
+            ->get(route('bookings.create', ['event' => $this->event, 'seats' => [$this->seats[0]->id, 999999], 'validate' => true]))
+            ->assertRedirect(route('bookings.create', ['event' => $this->event->id]))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
+    }
+
+    #[Test]
     public function user_can_proceed_to_validation_page_with_selected_seats()
     {
         $response = $this->actingAs($this->user)
@@ -383,6 +393,9 @@ class BookingControllerTest extends TestCase
         $props = $response->getOriginalContent()->getData()['page']['props'];
         $this->assertCount(2, $props['seats']);
         $this->assertEquals([$this->seats[0]->id, $this->seats[1]->id], $props['seatIds']);
+        $this->assertSame($this->room->name, $props['event']['room']['name']);
+        $this->assertSame($this->seats[0]->row->name, $props['seats'][0]['row_name']);
+        $this->assertSame($this->seats[0]->row->block->name, $props['seats'][0]['block_name']);
     }
 
     #[Test]
@@ -767,6 +780,27 @@ class BookingControllerTest extends TestCase
     }
 
     #[Test]
+    public function bookings_list_and_booking_page_show_the_same_seat_label()
+    {
+        // The list builds the label in SQL, the booking page from the seat map: both must match.
+        $seat = $this->seats[0]->load('row.block');
+        $expected = "{$seat->row->block->name} - {$seat->row->name} - Seat {$seat->label}";
+        $booking = Booking::factory()->create([
+            'user_id' => $this->user->id,
+            'event_id' => $this->event->id,
+            'seat_id' => $seat->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('bookings.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('bookings.data.0.seat_label', $expected));
+
+        $this->actingAs($this->user)
+            ->get(route('bookings.show', [$this->event, $booking]))
+            ->assertInertia(fn (Assert $page) => $page->where('booking.seat_label', $expected));
+    }
+
+    #[Test]
     public function user_cannot_view_other_users_booking()
     {
         $otherUser = User::factory()->create();
@@ -876,7 +910,8 @@ class BookingControllerTest extends TestCase
                 ],
             ]);
 
-        $response->assertSessionHasErrors(['seats.0.seat_id']);
+        $response->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
     }
 
     #[Test]

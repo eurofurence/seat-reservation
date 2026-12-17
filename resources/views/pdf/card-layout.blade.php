@@ -24,10 +24,6 @@
             align-items: center;
             width: 100%;
             height: 100%;
-            background-image: url('file://{{ resource_path('/assets/images/seating_card.png')  }}');
-            background-size: contain;
-            background-repeat: no-repeat;
-            background-position: center center;
         }
 
         .text-content {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Room;
 use Inertia\Inertia;
 
 class EventController extends Controller
@@ -19,14 +20,17 @@ class EventController extends Controller
             })
             ->where('starts_at', '>', now())
             ->select('id', 'room_id', 'name', 'starts_at', 'reservation_ends_at', 'booking_starts_at', 'tickets', 'max_tickets')
+            ->withCount('bookings')
             ->orderBy('starts_at')
             ->get();
 
+        $roomSeats = Room::seatCounts($events->pluck('room_id')->all());
+
         // tickets_left isn't a database column, so compute and attach it per-instance
         // here to include it in the response.
-        $events->each(function ($event) {
+        $events->each(function ($event) use ($roomSeats) {
             $event->is_booking_open = $event->isBookingOpen();
-            $event->tickets_left = $event->calculateTicketsLeft();
+            $event->tickets_left = $event->calculateTicketsLeft($roomSeats[$event->room_id] ?? 0);
         });
 
         return Inertia::render('Event/IndexEvent', [

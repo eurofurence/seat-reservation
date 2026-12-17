@@ -4,28 +4,30 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Event;
-use App\Models\Room;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class AdminController extends Controller
 {
     public function dashboard()
     {
-        $stats = [
-            'totalEvents' => Event::count(),
-            'upcomingEvents' => Event::where('starts_at', '>', Carbon::now())->count(),
-            'totalBookings' => Booking::count(),
-            'totalRooms' => Room::count(),
-        ];
+        $stats = array_map('intval', (array) DB::selectOne(
+            'select (select count(*) from events) as totalEvents,
+                (select count(*) from events where starts_at > ?) as upcomingEvents,
+                (select count(*) from bookings) as totalBookings,
+                (select count(*) from rooms) as totalRooms',
+            [Carbon::now()],
+        ));
 
         // Get recent bookings with event and seat information
-        $recentBookings = Booking::withSeatDetails()
-            ->with(['event:id,name,starts_at', 'user:id,name'])
-            ->select('id', 'event_id', 'user_id', 'created_by_name', 'seat_id', 'name', 'booking_code', 'type', 'picked_up_at', 'created_at')
-            ->latest()
+        $recentBookings = Booking::join('events', 'bookings.event_id', '=', 'events.id')
+            ->withSeatLabel('id', 'event_id', 'user_id', 'created_by_name', 'seat_id', 'name', 'booking_code', 'type', 'picked_up_at', 'created_at')
+            ->addSelect('events.name as event_name')
+            ->addSelect(['user_name' => User::select('name')->whereColumn('users.id', 'bookings.user_id')])
+            ->latest('bookings.created_at')
             ->take(10)
             ->get();
 

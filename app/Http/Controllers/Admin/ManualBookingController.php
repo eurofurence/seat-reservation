@@ -17,7 +17,7 @@ class ManualBookingController extends Controller
             'guest_name' => 'required|string|max:255',
             'comment' => 'nullable|string|max:1000',
             'seat_ids' => 'required|array|min:1',
-            'seat_ids.*' => 'required|integer|exists:seats,id',
+            'seat_ids.*' => 'required|integer', // existence is covered by the room check below
         ]);
 
         $event = Event::findOrFail($id);
@@ -25,7 +25,7 @@ class ManualBookingController extends Controller
 
         // Every seat must belong to this event's room - a tampered payload could otherwise
         // book seats from another room against this event and corrupt seating data.
-        $roomSeatCount = Seat::whereHas('row.block', fn ($q) => $q->where('room_id', $event->room_id))
+        $roomSeatCount = Seat::inRoom($event->room_id)
             ->whereIn('id', $seatIds)
             ->count();
 
