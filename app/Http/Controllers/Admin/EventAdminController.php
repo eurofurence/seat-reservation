@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\Room;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -129,15 +130,16 @@ class EventAdminController extends Controller
         // Build bookings query with search
         $bookingsQuery = Booking::where('event_id', $id)
             ->select('id', 'event_id', 'user_id', 'created_by_name', 'seat_id', 'name', 'comment', 'picked_up_at', 'created_at', 'booking_code', 'type')
-            ->withSeatDetails()
-            ->with('user:id,name');
+            ->addSelect(['user_name' => User::select('name')->whereColumn('users.id', 'bookings.user_id')]);
 
-        // Apply booking code filter if provided
-        if ($bookingCode = $request->get('bookingcode')) {
+        $bookingCode = $request->get('bookingcode');
+        $search = (string) $request->get('search');
+
+        if ($bookingCode) {
             $bookingsQuery->where('booking_code', strtoupper($bookingCode));
         }
         // Apply search filter if provided (but not if booking code is set)
-        elseif (is_string($search = $request->get('search')) && $search !== '') {
+        elseif ($search !== '') {
             $bookingsQuery->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('comment', 'like', "%{$search}%")
@@ -172,8 +174,11 @@ class EventAdminController extends Controller
             $currentPage = intdiv($bookingPosition, 10) + 1;
         }
 
-        // Load bookings with pagination
-        $bookings = $bookingsQuery->orderByDesc('id')->paginate(10, ['*'], 'page', $currentPage)->withQueryString();
+        // Unfiltered, the total is the seat map's booking count, so the paginator can skip its count query.
+        $bookings = $bookingsQuery->orderByDesc('id')
+            ->paginate(10, ['*'], 'page', $currentPage, $bookingCode || $search !== '' ? null : count($seatBookingMap))
+            ->withQueryString();
+        $layout->attachSeatLabels($bookings->getCollection(), $blocks);
 
         return Inertia::render('Admin/EventShow', [
             'event' => $event,

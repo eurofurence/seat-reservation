@@ -20,6 +20,7 @@ class PageStatsTest extends TestCase
 
         $this->assertSame(2, $summary['queries']);
         $this->assertGreaterThanOrEqual(200, $summary['ms']);
-        $this->assertEqualsWithDelta(25, $summary['sql_percent'], 2);
+        // 50ms of SQL out of the measured duration; delta 1 covers the rounding of both values.
+        $this->assertEqualsWithDelta(50 / $summary['ms'] * 100, $summary['sql_percent'], 1);
     }
 }

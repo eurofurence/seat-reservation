@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Event;
+use App\Models\Room;
 use App\Services\TelegramNotificationService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -39,7 +40,7 @@ class CheckFullyBookedRooms extends Command
         $this->info('Checking for fully booked rooms...');
 
         // Get active events (current or future events)
-        $activeEvents = Event::with(['room.blocks.rows.seats', 'bookings'])
+        $activeEvents = Event::with('room:id,name')->withCount('bookings')
             ->where(function ($query) {
                 $query->where('starts_at', '>=', Carbon::now())
                     ->orWhere('reservation_ends_at', '>=', Carbon::now());
@@ -59,10 +60,10 @@ class CheckFullyBookedRooms extends Command
             $maxTickets = $event->max_tickets ?? $event->tickets ?? 0;
             if ($maxTickets === 0) {
                 // If no ticket limit is set, use seat availability
-                $maxTickets = $event->room->totalSeatsCount();
+                $maxTickets = Room::totalSeatsCount($event->room_id);
             }
 
-            $bookedTickets = $event->bookings()->count();
+            $bookedTickets = $event->bookings_count;
             $isFullyBooked = $bookedTickets >= $maxTickets;
 
             if ($isFullyBooked && $maxTickets > 0) {

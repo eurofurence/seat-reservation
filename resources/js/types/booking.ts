@@ -1,31 +1,5 @@
 export type BookingType = 'online' | 'admin'
 
-export interface BookingBlock {
-  name: string
-}
-
-export interface BookingRow {
-  name: string
-  block: BookingBlock
-}
-
-export interface BookingSeat {
-  label: string
-  row: BookingRow
-}
-
-export interface BookingUser {
-  name: string
-}
-
-export interface BookingEvent {
-  id: number
-  name: string
-  starts_at?: string | null
-  reservation_ends_at?: string | null
-  room?: { name: string }
-}
-
 export interface Paginator<T> {
   data: T[]
   total: number
@@ -46,7 +20,10 @@ export interface Booking {
   booking_code?: string | null
   picked_up_at?: string | null
   created_at?: string | null
-  user?: BookingUser | null
-  seat?: BookingSeat | null
-  event?: BookingEvent | null
+  user_name?: string | null
+  seat_label?: string | null
+  event_name?: string
+  event_starts_at?: string | null
+  event_reservation_ends_at?: string | null
+  room_name?: string
 }

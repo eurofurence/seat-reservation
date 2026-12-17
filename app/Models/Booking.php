@@ -52,6 +52,16 @@ class Booking extends Model
         ]);
     }
 
+    public function scopeWithSeatLabel(Builder $query, string ...$columns): Builder
+    {
+        // "rows" is reserved in MySQL, so it gets an alias for the raw concat.
+        return $query->select($query->qualifyColumns($columns))
+            ->leftJoin('seats', 'bookings.seat_id', '=', 'seats.id')
+            ->leftJoin('rows as seat_rows', 'seats.row_id', '=', 'seat_rows.id')
+            ->leftJoin('blocks', 'seat_rows.block_id', '=', 'blocks.id')
+            ->selectRaw("concat(blocks.name, ' - ', seat_rows.name, ' - Seat ', seats.label) as seat_label");
+    }
+
     /**
      * Generate a 3-character A-Z/0-9 code (for ticket pickup). All seats booked in one
      * reservation intentionally share a single code, so booking_code is unique per

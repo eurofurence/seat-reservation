@@ -75,4 +75,21 @@ class RoomLayoutLoader
             ->orderBy('order')
             ->get();
     }
+
+    /** Same seat_label as Booking::withSeatLabel(), but from the already loaded seat map. */
+    public function attachSeatLabels(iterable $bookings, Collection $blocks): void
+    {
+        $labels = [];
+        foreach ($blocks as $block) {
+            foreach ($block->rows as $row) {
+                foreach ($row->seats as $seat) {
+                    $labels[$seat->id] = "{$block->name} - {$row->name} - Seat {$seat->label}";
+                }
+            }
+        }
+
+        foreach ($bookings as $booking) {
+            $booking->seat_label = $labels[$booking->seat_id] ?? null;
+        }
+    }
 }

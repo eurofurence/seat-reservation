@@ -238,6 +238,16 @@ class AdminDashboardTest extends TestCase
     }
 
     #[Test]
+    public function updating_a_field_the_sidebar_does_not_show_keeps_the_sidebar_cache()
+    {
+        $key = Event::sidebarCacheKey();
+
+        $this->event->update(['notifications_sent' => ['reminder']]);
+
+        $this->assertSame($key, Event::sidebarCacheKey());
+    }
+
+    #[Test]
     public function deleting_an_event_invalidates_the_sidebar_cache()
     {
         $staleKey = Event::sidebarCacheKey();
