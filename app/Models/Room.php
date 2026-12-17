@@ -55,10 +55,21 @@ class Room extends Model
     }
 
     // Total bookable seats in this room (seating blocks only, stage blocks excluded)
-    public function totalSeatsCount(): int
+    public static function totalSeatsCount(?int $roomId): int
     {
-        return Seat::whereHas('row.block', function ($query) {
-            $query->seating()->where('room_id', $this->id);
-        })->count();
+        return self::seatCounts([$roomId])[$roomId] ?? 0;
+    }
+
+    /** @return array<int, int> room id => bookable seat count */
+    public static function seatCounts(array $roomIds): array
+    {
+        return Seat::join('rows', 'seats.row_id', '=', 'rows.id')
+            ->join('blocks', 'rows.block_id', '=', 'blocks.id')
+            ->where('blocks.type', 'seating')
+            ->whereIn('blocks.room_id', $roomIds)
+            ->groupBy('blocks.room_id')
+            ->selectRaw('blocks.room_id, count(*) as seat_count')
+            ->pluck('seat_count', 'room_id')
+            ->all();
     }
 }

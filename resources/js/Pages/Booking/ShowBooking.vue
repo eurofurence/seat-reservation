@@ -175,7 +175,7 @@ function updateBooking() {
                     <div class="bg-gray-50 rounded-lg p-4">
                         <h3 class="font-semibold text-gray-900 mb-2">Your Seat</h3>
                         <div class="text-lg font-medium text-gray-900">
-                            {{ booking.seat.row.block.name }} - {{ booking.seat.row.name }} - Seat {{ booking.seat.label }}
+                            {{ booking.seat_label }}
                         </div>
                         <div class="text-sm text-gray-600 mt-1">
                             Booked on {{ formatDateAtTime(booking.created_at) }}

@@ -27,8 +27,8 @@ interface BookingStatus {
 
 const getBookingStatus = (booking: Booking): BookingStatus => {
   const now = dayjs()
-  const eventStart = dayjs(booking.event?.starts_at)
-  const reservationEnd = dayjs(booking.event?.reservation_ends_at)
+  const eventStart = dayjs(booking.event_starts_at)
+  const reservationEnd = dayjs(booking.event_reservation_ends_at)
 
   if (booking.picked_up_at) {
     return {
@@ -113,7 +113,7 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
 
       <!-- PAT Pickup Warning -->
       <Alert
-        v-if="bookings.data && bookings.data.some(booking => !booking.picked_up_at && booking.event?.reservation_ends_at && dayjs().isBefore(dayjs(booking.event.reservation_ends_at)))"
+        v-if="bookings.data && bookings.data.some(booking => !booking.picked_up_at && booking.event_reservation_ends_at && dayjs().isBefore(dayjs(booking.event_reservation_ends_at)))"
         class="mb-6 border-amber-200 bg-amber-50"
       >
         <AlertCircle class="h-4 w-4" />
@@ -133,14 +133,14 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
         <Link
           v-for="booking in bookings.data"
           :key="booking.id"
-          :href="route('bookings.show', {booking: booking.id, event: booking.event?.id})"
+          :href="route('bookings.show', {booking: booking.id, event: booking.event_id})"
           class="block"
         >
           <Card class="p-4 lg:p-6 hover:shadow-md lg:hover:shadow-lg transition-shadow cursor-pointer h-full">
             <div class="flex items-start justify-between lg:flex-col lg:space-y-4">
               <div class="flex-1 min-w-0 lg:w-full">
                 <div class="flex items-start justify-between mb-3">
-                  <h3 class="text-lg lg:text-xl font-semibold text-gray-900 lg:mb-2">{{ booking.event?.name }}</h3>
+                  <h3 class="text-lg lg:text-xl font-semibold text-gray-900 lg:mb-2">{{ booking.event_name }}</h3>
                   <span
                     :class="[
                       'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ml-4 lg:ml-0 lg:w-fit',
@@ -155,11 +155,11 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
                 <div class="space-y-2 lg:space-y-3 text-sm lg:text-base text-gray-600 mb-3 lg:mb-4">
                   <div class="flex items-center">
                     <Clock class="h-4 w-4 mr-2 flex-shrink-0" />
-                    <span>{{ formatDateTime(booking.event?.starts_at) }}</span>
+                    <span>{{ formatDateTime(booking.event_starts_at) }}</span>
                   </div>
                   <div class="flex items-center">
                     <MapPin class="h-4 w-4 mr-2 flex-shrink-0" />
-                    <span>{{ booking.event?.room?.name }}</span>
+                    <span>{{ booking.room_name }}</span>
                   </div>
                   <div class="flex items-center">
                     <User class="h-4 w-4 mr-2 flex-shrink-0" />
@@ -177,7 +177,7 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
 
                 <!-- PAT Pickup Warning for individual booking -->
                 <div
-                  v-if="!booking.picked_up_at && booking.event?.reservation_ends_at && dayjs().isBefore(dayjs(booking.event.reservation_ends_at))"
+                  v-if="!booking.picked_up_at && booking.event_reservation_ends_at && dayjs().isBefore(dayjs(booking.event_reservation_ends_at))"
                   class="mt-3 p-2 bg-amber-50 border border-amber-200 rounded-md"
                 >
                   <div class="flex items-center text-amber-800">
@@ -185,7 +185,7 @@ const getBookingStatus = (booking: Booking): BookingStatus => {
                     <span class="text-xs font-medium">PAT pickup required</span>
                   </div>
                   <div class="text-xs text-amber-700 mt-1">
-                    Deadline: {{ formatDateTime(booking.event?.reservation_ends_at) }}
+                    Deadline: {{ formatDateTime(booking.event_reservation_ends_at) }}
                   </div>
                 </div>
               </div>

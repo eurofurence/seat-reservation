@@ -179,7 +179,7 @@ class EventAdminController2Test extends TestCase
 
         // Create some bookings
         Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat1->id]);
-        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat2->id]);
+        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat2->id, 'user_id' => $this->admin->id]);
 
         $response = $this->get(route('admin.events.show', $event->id));
 
@@ -192,6 +192,8 @@ class EventAdminController2Test extends TestCase
             ->has('stageBlocks')
             ->has('bookings')
             ->has('bookedSeats', 2) // Should show 2 booked seats
+            ->where('bookings.data.0.user_name', $this->admin->name)
+            ->where('bookings.data.1.user_name', null)
             ->where('title', $event->name)
             ->has('breadcrumbs', 2)
         );

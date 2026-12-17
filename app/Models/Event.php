@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class Event extends Model
@@ -42,7 +43,9 @@ class Event extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => self::invalidateSidebarCache());
+        // The sidebar only shows name and starts_at.
+        static::created(fn () => self::invalidateSidebarCache());
+        static::updated(fn (Event $event) => $event->wasChanged(['name', 'starts_at']) && self::invalidateSidebarCache());
         static::deleted(fn () => self::invalidateSidebarCache());
     }
 
@@ -52,9 +55,14 @@ class Event extends Model
         return self::SIDEBAR_CACHE_KEY.'.'.Cache::get(self::SIDEBAR_GENERATION_KEY, 'initial');
     }
 
+    /** Best effort: a cache failure must not fail the save or delete that already committed. */
     public static function invalidateSidebarCache(): void
     {
-        Cache::forever(self::SIDEBAR_GENERATION_KEY, Str::uuid()->toString());
+        rescue(function () {
+            if (! Cache::forever(self::SIDEBAR_GENERATION_KEY, Str::uuid()->toString())) {
+                Log::warning('Could not invalidate the admin sidebar cache.');
+            }
+        });
     }
 
     public function isBookingOpen(): bool
@@ -87,12 +95,12 @@ class Event extends Model
     // Counts how many seats are still bookable.
     //
     // An eager-loaded `bookings_count` (withCount('bookings')) is used when present.
-    public function calculateTicketsLeft(): int
+    public function calculateTicketsLeft(?int $roomSeats = null): int
     {
         $maxTickets = $this->max_tickets ?? $this->tickets ?? 0;
         if ($maxTickets === 0) {
             // If no ticket limit is set, use seat availability
-            $maxTickets = $this->room?->totalSeatsCount() ?? 0;
+            $maxTickets = $roomSeats ?? Room::totalSeatsCount($this->room_id);
         }
 
         $bookedTickets = $this->bookings_count ?? $this->bookings()->count(); // Each booking = 1 ticket

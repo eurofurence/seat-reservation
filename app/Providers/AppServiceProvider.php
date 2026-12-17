@@ -34,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
             return $socialite->buildProvider(SocialiteIdentityProvider::class, $config);
         });
 
-        DB::listen(fn (QueryExecuted $query) => $this->app->make(PageStats::class)->recordQuery($query->time));
+        // app(), not $this->app: under Octane each request runs in its own container, with its own PageStats.
+        DB::listen(fn (QueryExecuted $query) => app(PageStats::class)->recordQuery($query->time));
     }
 }

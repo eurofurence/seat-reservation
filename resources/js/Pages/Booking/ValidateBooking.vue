@@ -121,7 +121,7 @@ function goBack() {
         <Card v-for="(seat, index) in seats" :key="seat.id" class="p-4">
           <div class="space-y-4">
             <div class="font-medium text-sm text-gray-600">
-              Seat: {{ seat.row.block.name }} - {{ seat.row.name }} - {{ seat.label }}
+              Seat: {{ seat.block_name }} - {{ seat.row_name }} - {{ seat.label }}
             </div>
             
             <div class="space-y-2">

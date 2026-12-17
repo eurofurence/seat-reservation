@@ -17,11 +17,7 @@ interface Props {
     bookings: Array<{
         id: number
         name: string
-        seat: {
-            label: string
-            row: string
-            block: string
-        }
+        seat_label: string | null
     }>
 }
 
@@ -67,7 +63,7 @@ const props = defineProps<Props>()
                             <p class="text-sm text-gray-600">Reserved Seats:</p>
                             <ul class="space-y-1">
                                 <li v-for="booking in bookings" :key="booking.id" class="text-sm">
-                                    • {{ booking.name }} - Block {{ booking.seat.block }}, Row {{ booking.seat.row }}, Seat {{ booking.seat.label }}
+                                    • {{ booking.name }} - {{ booking.seat_label }}
                                 </li>
                             </ul>
                         </div>
