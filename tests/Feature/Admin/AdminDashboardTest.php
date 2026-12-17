@@ -209,12 +209,24 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
         $cached = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
 
-        $events = $cached->getOriginalContent()->getData()['page']['props']['events'];
+        $events = $cached->getOriginalContent()->getData()['page']['props']['sidebarEvents'];
         Cache::forget(Event::sidebarCacheKey());
 
         $this->assertIsArray($events);
         $this->assertTrue(array_is_list($events));
         $this->assertContains('Sidebar Event', array_column($events, 'name'));
+    }
+
+    #[Test]
+    public function the_events_page_does_not_replace_the_sidebar_events()
+    {
+        Event::factory()->create(['name' => 'Past Event', 'starts_at' => now()->subDay(), 'room_id' => $this->event->room_id]);
+
+        $props = $this->actingAs($this->admin)->get(route('admin.events.index'))->assertOk()
+            ->getOriginalContent()->getData()['page']['props'];
+
+        $this->assertContains('Past Event', array_column($props['events'], 'name'));
+        $this->assertNotContains('Past Event', array_column($props['sidebarEvents'], 'name'));
     }
 
     #[Test]
@@ -276,7 +288,7 @@ class AdminDashboardTest extends TestCase
         Cache::put($keyReadBeforeTheQuery, [['id' => 0, 'name' => 'Stale Event', 'starts_at' => null]], 600);
 
         $response = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk();
-        $names = array_column($response->getOriginalContent()->getData()['page']['props']['events'], 'name');
+        $names = array_column($response->getOriginalContent()->getData()['page']['props']['sidebarEvents'], 'name');
 
         $this->assertContains('New Event', $names);
         $this->assertNotContains('Stale Event', $names);
@@ -289,7 +301,7 @@ class AdminDashboardTest extends TestCase
         Event::factory()->create(['name' => 'Starts Soon', 'starts_at' => Carbon::parse('2026-01-05 10:05:00')]);
 
         $sidebarNames = fn () => array_column(
-            $this->actingAs($this->admin)->get(route('admin.dashboard'))->getOriginalContent()->getData()['page']['props']['events'],
+            $this->actingAs($this->admin)->get(route('admin.dashboard'))->getOriginalContent()->getData()['page']['props']['sidebarEvents'],
             'name'
         );
 

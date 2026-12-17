@@ -15,7 +15,7 @@ class ShareAdminData
     {
         // Sidebar events, cached as arrays since cache.serializable_classes is off.
         Inertia::share([
-            'events' => function () {
+            'sidebarEvents' => function () {
                 $key = Event::sidebarCacheKey();
                 $events = Cache::get($key);
 
@@ -23,6 +23,7 @@ class ShareAdminData
                     $events = Event::select('id', 'name', 'starts_at')
                         ->where('starts_at', '>', Carbon::now())
                         ->orderBy('starts_at')
+                        ->orderBy('id')
                         ->limit(10)
                         ->get()
                         ->toArray();
