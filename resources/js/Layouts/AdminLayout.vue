@@ -24,7 +24,7 @@ const page = usePage()
 const sidebarOpen = ref(false)
 
 const upcomingEvents = computed(() => {
-  const events = page.props.events || []
+  const events = page.props.sidebarEvents || []
   const now = dayjs()
   return events
     .filter(event => dayjs(event.starts_at).isAfter(now))
