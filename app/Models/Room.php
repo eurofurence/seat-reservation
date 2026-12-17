@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Booking\RoomLayoutLoader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,7 +27,10 @@ class Room extends Model
     protected static function booted(): void
     {
         // The DB cascade to events skips Event's model events.
-        static::deleted(fn () => Event::invalidateSidebarCache());
+        static::deleted(function () {
+            Event::invalidateSidebarCache();
+            RoomLayoutLoader::invalidate();
+        });
     }
 
     public function events(): HasMany
