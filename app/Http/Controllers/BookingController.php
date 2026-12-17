@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class BookingController extends Controller
@@ -112,11 +111,13 @@ class BookingController extends Controller
 
         $seats = Seat::join('rows', 'seats.row_id', '=', 'rows.id')
             ->join('blocks', 'rows.block_id', '=', 'blocks.id')
+            ->where('blocks.room_id', $event->room_id)
             ->whereIn('seats.id', $data['seats'])
             ->get(['seats.id', 'seats.label', 'rows.name as row_name', 'blocks.name as block_name']);
 
         if ($seats->count() !== count(array_unique($data['seats']))) {
-            throw ValidationException::withMessages(['seats' => 'One or more selected seats do not exist.']);
+            return redirect()->route('bookings.create', ['event' => $event->id])
+                ->with(['error' => 'One or more selected seats are invalid for this event.']);
         }
 
         // Check if enough tickets are available
@@ -161,22 +162,29 @@ class BookingController extends Controller
         }
 
         $data = $request->validate([
-            'seats' => 'required|array',
-            'seats.*.seat_id' => 'required|exists:seats,id',
+            'seats' => 'required|array|min:1',
+            'seats.*.seat_id' => 'required|integer', // existence is covered by seatsBelongToRoom()
             'seats.*.name' => 'required|string|max:24',
             'seats.*.comment' => 'nullable|string|max:255',
         ]);
 
-        $ticketsLeft = $event->calculateTicketsLeft();
+        $seatIds = array_column($data['seats'], 'seat_id');
+        if (! $this->seatsBelongToRoom($seatIds, $event)) {
+            return redirect()->route('bookings.index')
+                ->with(['error' => 'One or more selected seats are invalid for this event.']);
+        }
+
+        $eventBookings = Booking::where('event_id', $event->id)->get(['user_id']);
+        $event->bookings_count = $eventBookings->count();
 
         // Check if enough tickets are available
-        if ($ticketsLeft < count($data['seats'])) {
+        if ($event->calculateTicketsLeft() < count($seatIds)) {
             return redirect()->route('bookings.index')
                 ->with(['error' => 'Not enough tickets available for this event.']);
         }
 
         // Ensure user hasn't exceeded booking limit
-        if ($this->exceedsBookingLimit($event, count($data['seats']))) {
+        if ($eventBookings->where('user_id', Auth::id())->count() + count($seatIds) > self::MAX_SEATS_PER_EVENT) {
             return redirect()->route('bookings.index')
                 ->with(['error' => 'You can only book a maximum of '.self::MAX_SEATS_PER_EVENT.' seats per event.']);
         }
@@ -185,9 +193,8 @@ class BookingController extends Controller
         $bookingCode = null;
         $seatConflict = false;
 
-        DB::transaction(function () use ($event, $data, &$bookingCode, &$seatConflict) {
+        DB::transaction(function () use ($event, $data, $seatIds, &$bookingCode, &$seatConflict) {
             // Lock seats to prevent race conditions
-            $seatIds = collect($data['seats'])->pluck('seat_id')->toArray();
             Seat::whereIn('id', $seatIds)->lockForUpdate()->get();
 
             // Check if any seats are already booked
@@ -204,17 +211,17 @@ class BookingController extends Controller
             // Generate unique booking code for ALL bookings through user interface
             $bookingCode = Booking::generateUniqueCode();
 
-            // Create bookings
-            foreach ($data['seats'] as $seatData) {
-                $event->bookings()->create([
-                    'user_id' => auth()->id(),
-                    'seat_id' => $seatData['seat_id'],
-                    'name' => $seatData['name'],
-                    'comment' => $seatData['comment'] ?? null,
-                    'type' => 'online',
-                    'booking_code' => $bookingCode,
-                ]);
-            }
+            Booking::insert(array_map(fn ($seatData) => [
+                'event_id' => $event->id,
+                'user_id' => auth()->id(),
+                'seat_id' => $seatData['seat_id'],
+                'name' => $seatData['name'],
+                'comment' => $seatData['comment'] ?? null,
+                'type' => 'online',
+                'booking_code' => $bookingCode,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ], $data['seats']));
         });
 
         // Someone else grabbed one of the seats between selection and submission. Redirect to
@@ -340,18 +347,15 @@ class BookingController extends Controller
         return null;
     }
 
-    /**
-     * Whether booking $additionalSeats more seats would push the current user over the
-     * limit for this event. Admins get no special treatment here — use the admin panel's
-     * manual booking to bypass the limit.
-     */
-    private function exceedsBookingLimit(Event $event, int $additionalSeats): bool
+    private function seatsBelongToRoom(array $seatIds, Event $event): bool
     {
-        $existingBookings = Booking::where('user_id', Auth::id())
-            ->where('event_id', $event->id)
-            ->count();
+        if ($seatIds === []) {
+            return false;
+        }
 
-        return $existingBookings + $additionalSeats > self::MAX_SEATS_PER_EVENT;
+        return Seat::inRoom($event->room_id)
+            ->whereIn('id', $seatIds)
+            ->count() === count($seatIds);
     }
 
     /**

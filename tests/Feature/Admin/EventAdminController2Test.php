@@ -200,6 +200,33 @@ class EventAdminController2Test extends TestCase
     }
 
     #[Test]
+    public function event_show_pages_highlights_and_filters_bookings()
+    {
+        $this->actingAs($this->admin);
+        $event = Event::factory()->create(['room_id' => $this->room->id]);
+        $row = Row::factory()->create(['block_id' => Block::factory()->seating()->create(['room_id' => $this->room->id])->id]);
+        $bookings = Seat::factory()->count(12)->create(['row_id' => $row->id])
+            ->map(fn ($seat, $i) => Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat->id, 'booking_code' => "C{$i}0"]));
+        $oldest = $bookings->first();
+
+        $this->get(route('admin.events.show', $event->id).'?page=2')
+            ->assertInertia(fn ($page) => $page
+                ->where('bookings.total', 12)
+                ->where('bookings.last_page', 2)
+                ->where('bookings.data.1.id', $oldest->id)
+                ->has('seatBookingMap', 12));
+
+        $this->get(route('admin.events.show', $event->id)."?booking_id={$oldest->id}")
+            ->assertInertia(fn ($page) => $page->where('bookings.current_page', 2));
+
+        $this->get(route('admin.events.show', $event->id).'?bookingcode=c10')
+            ->assertInertia(fn ($page) => $page
+                ->where('bookings.total', 1)
+                ->where('bookings.data.0.booking_code', 'C10')
+                ->has('seatBookingMap', 12));
+    }
+
+    #[Test]
     public function event_show_includes_booking_search_functionality()
     {
         $this->actingAs($this->admin);

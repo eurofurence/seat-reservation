@@ -379,7 +379,8 @@ class BookingControllerTest extends TestCase
     {
         $this->actingAs($this->user)
             ->get(route('bookings.create', ['event' => $this->event, 'seats' => [$this->seats[0]->id, 999999], 'validate' => true]))
-            ->assertSessionHasErrors('seats');
+            ->assertRedirect(route('bookings.create', ['event' => $this->event->id]))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
     }
 
     #[Test]
@@ -909,7 +910,8 @@ class BookingControllerTest extends TestCase
                 ],
             ]);
 
-        $response->assertSessionHasErrors(['seats.0.seat_id']);
+        $response->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'One or more selected seats are invalid for this event.');
     }
 
     #[Test]

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Booking\RoomLayoutLoader;
 use App\Http\Controllers\Controller;
-use App\Models\Block;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Services\Svg\MasterCardSvgGenerator;
@@ -53,23 +52,11 @@ class SeatingCardsController extends Controller
                 return back()->with('error', 'No bookings found for this event to generate seating cards.');
             }
 
-            $blockIds = $bookings->pluck('seat.row.block.id')->unique()->all();
-
-            $previewBlocks = Block::whereIn('id', $blockIds)
-                ->with(['rows' => function ($query) {
-                    $query->select('id', 'block_id', 'name', 'order', 'alignment')
-                        ->orderBy('order')
-                        ->with(['seats' => function ($q) {
-                            $q->select('id', 'row_id', 'label', 'number')->orderBy('number');
-                        }]);
-                }])
-                ->get()
-                ->keyBy('id');
-
             $bookedSeatIds = array_fill_keys($bookings->pluck('seat.id')->all(), true);
 
             $room = $event->room;
             ['seating' => $masterBlocks, 'stage' => $masterStageBlocks, 'marker' => $masterMarkerBlocks] = $layout->blockGroups($room);
+            $previewBlocks = $masterBlocks->keyBy('id');
 
             // mPDF configuration with custom Zhurzh font
             $mpdf = new Mpdf([
