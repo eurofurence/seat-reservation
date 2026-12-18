@@ -111,6 +111,11 @@ class BookingController extends Controller
             'seats.*' => 'required|exists:seats,id',
         ]);
 
+        if (! $this->seatsBelongToRoom($data['seats'], $event)) {
+            return redirect()->route('bookings.create', ['event' => $event->id])
+                ->with(['error' => 'One or more selected seats are invalid for this event.']);
+        }
+
         $ticketsLeft = $event->calculateTicketsLeft();
 
         // Check if enough tickets are available
@@ -169,11 +174,17 @@ class BookingController extends Controller
         }
 
         $data = $request->validate([
-            'seats' => 'required|array',
+            'seats' => 'required|array|min:1',
             'seats.*.seat_id' => 'required|exists:seats,id',
             'seats.*.name' => 'required|string|max:24',
             'seats.*.comment' => 'nullable|string|max:255',
         ]);
+
+        $seatIds = array_column($data['seats'], 'seat_id');
+        if (! $this->seatsBelongToRoom($seatIds, $event)) {
+            return redirect()->route('bookings.index')
+                ->with(['error' => 'One or more selected seats are invalid for this event.']);
+        }
 
         $ticketsLeft = $event->calculateTicketsLeft();
 
@@ -349,6 +360,17 @@ class BookingController extends Controller
         }
 
         return null;
+    }
+
+    private function seatsBelongToRoom(array $seatIds, Event $event): bool
+    {
+        if ($seatIds === []) {
+            return false;
+        }
+
+        return Seat::inRoom($event->room_id)
+            ->whereIn('id', $seatIds)
+            ->count() === count($seatIds);
     }
 
     /**
