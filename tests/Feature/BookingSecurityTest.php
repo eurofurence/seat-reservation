@@ -393,4 +393,29 @@ class BookingSecurityTest extends TestCase
             'user_id' => $user3->id,
         ]);
     }
+
+    #[Test]
+    public function booking_must_belong_to_the_event_in_the_url()
+    {
+        // user1's own booking, but requested under a different event it doesn't belong to.
+        $otherEvent = Event::factory()->create([
+            'room_id' => $this->room->id,
+            'reservation_ends_at' => now()->addDays(7),
+            'starts_at' => now()->addDays(10),
+        ]);
+
+        $this->actingAs($this->user1)
+            ->get(route('bookings.show', [$otherEvent, $this->user1Booking]))
+            ->assertNotFound();
+
+        $this->actingAs($this->user1)
+            ->put(route('bookings.update', [$otherEvent, $this->user1Booking]), ['name' => 'x'])
+            ->assertNotFound();
+
+        $this->actingAs($this->user1)
+            ->delete(route('bookings.destroy', [$otherEvent, $this->user1Booking]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('bookings', ['id' => $this->user1Booking->id]);
+    }
 }
