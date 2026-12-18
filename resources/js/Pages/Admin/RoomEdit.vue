@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Card } from '@/Components/ui/card'
 import { CardHeader } from '@/Components/ui/card'
@@ -14,8 +14,6 @@ defineOptions({ layout: AdminLayout })
 
 const props = defineProps({
   room: Object,
-  title: String,
-  breadcrumbs: Array,
 })
 
 const form = useForm({
@@ -25,18 +23,17 @@ const form = useForm({
 const submit = () => {
   form.put(route('admin.rooms.update', props.room.id), {
     onSuccess: () => {
-      router.visit('/admin/rooms')
+      router.visit(route('admin.rooms.index'))
     },
   })
 }
 </script>
 
 <template>
-  <Head :title="title" />
   
   <div class="max-w-2xl">
     <div class="flex items-center mb-6">
-      <Button variant="ghost" size="sm" @click="router.visit('/admin/rooms')" class="mr-4">
+      <Button variant="ghost" size="sm" @click="router.visit(route('admin.rooms.index'))" class="mr-4">
         <ArrowLeft class="h-4 w-4" />
       </Button>
     </div>
@@ -63,7 +60,7 @@ const submit = () => {
             <Button
               type="button"
               variant="outline"
-              @click="router.visit('/admin/rooms')"
+              @click="router.visit(route('admin.rooms.index'))"
               :disabled="form.processing"
             >
               Cancel

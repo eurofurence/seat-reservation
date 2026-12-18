@@ -45,7 +45,7 @@ class RoomLayoutControllerTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('Admin/RoomLayout/Edit')
             ->where('room.id', $this->room->id)
-            ->where('title', 'Floor Plan Editor')
+            ->where('title', 'Floor Plan Editor: '.$this->room->name)
             ->has('blocks', 1)
             ->has('stageBlocks', 1)
             ->where('blocks.0.name', 'Block A')

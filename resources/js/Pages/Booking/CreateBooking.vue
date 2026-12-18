@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useForm, Link } from '@inertiajs/vue3'
+import { Head, useForm, Link, router } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import FullWidthLayout from "@/Layouts/FullWidthLayout.vue"
 import SeatLayout from "@/Components/SeatLayout.vue"
@@ -53,7 +53,7 @@ function proceedToValidation() {
 }
 
 function goBack() {
-    window.location.href = route('events.index')
+    router.visit(route('events.index'))
 }
 </script>
 
