@@ -11,7 +11,11 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class BlockFactory extends Factory
 {
-    private static int $cell = 0;
+    /**
+     * Walks the 12x8 layout grid so each generated block lands on a distinct
+     * cell
+     */
+    private static int $gridCursor = 1;
 
     /**
      * Define the model's default state.
@@ -20,17 +24,14 @@ class BlockFactory extends Factory
      */
     public function definition(): array
     {
-        // Distinct 1x1 cells cycling through the bottom two grid rows (unused by hardcoded test
-        // positions), so blocks resubmitted to the layout update never trip the overlap check.
-        // ponytail: repeats after 24 blocks; widen the band if a test ever needs more.
-        $cell = self::$cell++ % 24;
+        $cell = self::$gridCursor++;
 
         return [
             'room_id' => Room::factory(),
             'name' => fake()->randomElement(['Block A', 'Block B', 'Block C', 'Main Floor', 'Balcony']),
             'type' => 'seating',
-            'position_x' => 11 - $cell % 12,
-            'position_y' => 7 - intdiv($cell, 12),
+            'position_x' => $cell % 12,
+            'position_y' => intdiv($cell, 12) % 8,
             'rotation' => fake()->randomElement([0, 90, 180, 270]),
             'order' => fake()->numberBetween(0, 10),
         ];

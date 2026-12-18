@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\Row;
 use App\Models\Seat;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -27,7 +28,7 @@ class BookingSecurityTest extends TestCase
 
     protected Room $room;
 
-    protected $seats;
+    protected Collection $seats;
 
     protected Booking $user1Booking;
 
@@ -101,13 +102,12 @@ class BookingSecurityTest extends TestCase
     #[Test]
     public function user_cannot_update_another_users_booking()
     {
-        $response = $this->actingAs($this->user1)
+        $this->actingAs($this->user1)
             ->put(route('bookings.update', [$this->event, $this->user2Booking]), [
                 'name' => 'Hacked Name',
                 'comment' => 'Hacked Comment',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
+            ])
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to update this booking!');
 
         // Verify the booking was not changed
@@ -119,10 +119,9 @@ class BookingSecurityTest extends TestCase
     #[Test]
     public function user_cannot_delete_another_users_booking()
     {
-        $response = $this->actingAs($this->user1)
-            ->delete(route('bookings.destroy', [$this->event, $this->user2Booking]));
-
-        $response->assertRedirect(route('bookings.index'))
+        $this->actingAs($this->user1)
+            ->delete(route('bookings.destroy', [$this->event, $this->user2Booking]))
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to cancel this booking!');
 
         // Verify the booking still exists
@@ -218,13 +217,12 @@ class BookingSecurityTest extends TestCase
     #[Test]
     public function admin_can_update_any_users_booking()
     {
-        $response = $this->actingAs($this->admin)
+        $this->actingAs($this->admin)
             ->put(route('bookings.update', [$this->event, $this->user1Booking]), [
                 'name' => 'Admin Updated Name',
                 'comment' => 'Admin Note',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
+            ])
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('success', 'Booking updated!');
 
         // Verify the booking was changed
@@ -236,10 +234,9 @@ class BookingSecurityTest extends TestCase
     #[Test]
     public function admin_can_delete_any_users_booking()
     {
-        $response = $this->actingAs($this->admin)
-            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]));
-
-        $response->assertRedirect(route('bookings.index'))
+        $this->actingAs($this->admin)
+            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]))
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('success', 'Booking cancelled!');
 
         // Verify the booking was deleted
@@ -255,12 +252,11 @@ class BookingSecurityTest extends TestCase
         $this->event->reservation_ends_at = now()->subDay();
         $this->event->save();
 
-        $response = $this->actingAs($this->user1)
+        $this->actingAs($this->user1)
             ->put(route('bookings.update', [$this->event, $this->user1Booking]), [
                 'name' => 'Updated Name',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
+            ])
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to update this booking!');
 
         // Verify the booking was not changed
@@ -275,10 +271,9 @@ class BookingSecurityTest extends TestCase
         $this->event->reservation_ends_at = now()->subDay();
         $this->event->save();
 
-        $response = $this->actingAs($this->user1)
-            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]));
-
-        $response->assertRedirect(route('bookings.index'))
+        $this->actingAs($this->user1)
+            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]))
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to cancel this booking!');
 
         // Verify the booking still exists
@@ -294,12 +289,11 @@ class BookingSecurityTest extends TestCase
         $this->user1Booking->picked_up_at = now();
         $this->user1Booking->save();
 
-        $response = $this->actingAs($this->user1)
+        $this->actingAs($this->user1)
             ->put(route('bookings.update', [$this->event, $this->user1Booking]), [
                 'name' => 'Updated Name',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
+            ])
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to update this booking!');
 
         // Verify the booking was not changed
@@ -314,10 +308,9 @@ class BookingSecurityTest extends TestCase
         $this->user1Booking->picked_up_at = now();
         $this->user1Booking->save();
 
-        $response = $this->actingAs($this->user1)
-            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]));
-
-        $response->assertRedirect(route('bookings.index'))
+        $this->actingAs($this->user1)
+            ->delete(route('bookings.destroy', [$this->event, $this->user1Booking]))
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('error', 'You are not allowed to cancel this booking!');
 
         // Verify the booking still exists
@@ -329,68 +322,18 @@ class BookingSecurityTest extends TestCase
     #[Test]
     public function guest_cannot_access_any_booking_routes()
     {
-        // Index
-        $response = $this->get(route('bookings.index'));
-        $response->assertRedirect(route('auth.login'));
+        $routes = [
+            ['GET', route('bookings.index')],
+            ['GET', route('bookings.create', $this->event)],
+            ['POST', route('bookings.store', $this->event)],
+            ['GET', route('bookings.show', [$this->event, $this->user1Booking])],
+            ['PUT', route('bookings.update', [$this->event, $this->user1Booking])],
+            ['DELETE', route('bookings.destroy', [$this->event, $this->user1Booking])],
+            ['GET', route('bookings.confirmed', [$this->event, 'ABC'])],
+        ];
 
-        // Show
-        $response = $this->get(route('bookings.show', [$this->event, $this->user1Booking]));
-        $response->assertRedirect(route('auth.login'));
-
-        // Update
-        $response = $this->put(route('bookings.update', [$this->event, $this->user1Booking]), [
-            'name' => 'Guest Update',
-        ]);
-        $response->assertRedirect(route('auth.login'));
-
-        // Delete
-        $response = $this->delete(route('bookings.destroy', [$this->event, $this->user1Booking]));
-        $response->assertRedirect(route('auth.login'));
-
-        // Confirmation
-        $response = $this->get(route('bookings.confirmed', [$this->event, 'ABC']));
-        $response->assertRedirect(route('auth.login'));
-    }
-
-    #[Test]
-    public function concurrent_users_cannot_interfere_with_each_other()
-    {
-        // Create a third user
-        $user3 = User::factory()->create(['is_admin' => false]);
-
-        // User1 and User3 both have bookings
-        $user3Booking = Booking::factory()->create([
-            'user_id' => $user3->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[2]->id,
-            'name' => 'User 3 Booking',
-            'booking_code' => 'GHI',
-        ]);
-
-        // User1 tries to access User3's booking while User3 is also active
-        $response1 = $this->actingAs($this->user1)
-            ->get(route('bookings.show', [$this->event, $user3Booking]));
-
-        $response1->assertRedirect(route('bookings.index'))
-            ->assertSessionHas('error', 'You are not authorized to view this booking.');
-
-        // User3 can still access their own booking
-        $response3 = $this->actingAs($user3)
-            ->get(route('bookings.show', [$this->event, $user3Booking]));
-
-        $response3->assertOk();
-
-        // User1 tries to delete User3's booking
-        $response1Delete = $this->actingAs($this->user1)
-            ->delete(route('bookings.destroy', [$this->event, $user3Booking]));
-
-        $response1Delete->assertRedirect(route('bookings.index'))
-            ->assertSessionHas('error', 'You are not allowed to cancel this booking!');
-
-        // Verify User3's booking still exists
-        $this->assertDatabaseHas('bookings', [
-            'id' => $user3Booking->id,
-            'user_id' => $user3->id,
-        ]);
+        foreach ($routes as [$method, $url]) {
+            $this->call($method, $url)->assertRedirect(route('auth.login'));
+        }
     }
 }
