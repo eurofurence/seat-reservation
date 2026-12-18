@@ -88,7 +88,7 @@ const clear = () => {
                 error && 'border-red-500'
               )"
             >
-              <CalendarIcon class="mr-2 h-4 w-4" />
+              <CalendarIcon class="h-4 w-4" />
               {{ date ? dayjs(date.toString()).format('MMM D, YYYY') : 'Pick a date' }}
             </Button>
           </PopoverTrigger>
@@ -131,7 +131,7 @@ const clear = () => {
         <X class="h-4 w-4" />
       </Button>
     </div>
-    <span v-if="error" class="text-sm text-red-500">{{ error }}</span>
+    <span v-if="error" class="text-sm text-red-500 dark:text-red-400">{{ error }}</span>
     <p v-if="hint" class="text-sm text-muted-foreground mt-1">{{ hint }}</p>
   </div>
 </template>

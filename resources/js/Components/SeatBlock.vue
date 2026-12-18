@@ -102,8 +102,8 @@ const getLayoutClasses = computed(() => {
       container: 'flex flex-row gap-1',
       rowSection: 'flex flex-row items-stretch',
       separator: 'flex flex-col items-center justify-center',
-      separatorLine: 'flex-1 w-px bg-gray-300 min-h-10',
-      separatorLabel: 'text-xs font-bold text-gray-600 bg-white px-2 py-1 border border-gray-300 rounded transform rotate-180 ml-2 [writing-mode:vertical-rl] [text-orientation:mixed]',
+      separatorLine: 'flex-1 w-px bg-border min-h-10',
+      separatorLabel: 'text-xs font-bold text-muted-foreground bg-card px-2 py-1 border border-border rounded transform rotate-180 ml-2 [writing-mode:vertical-rl] [text-orientation:mixed]',
       seats: 'flex flex-col gap-1 items-center'
     }
   } else if (rotation === 270) {
@@ -111,8 +111,8 @@ const getLayoutClasses = computed(() => {
       container: 'flex flex-row gap-1',
       rowSection: 'flex flex-row items-stretch',
       separator: 'flex flex-col items-center justify-center',
-      separatorLine: 'flex-1 w-px bg-gray-300 min-h-10',
-      separatorLabel: 'text-xs font-bold text-gray-600 bg-white px-2 py-1 border border-gray-300 rounded transform rotate-180 mr-2 [writing-mode:vertical-rl] [text-orientation:mixed]',
+      separatorLine: 'flex-1 w-px bg-border min-h-10',
+      separatorLabel: 'text-xs font-bold text-muted-foreground bg-card px-2 py-1 border border-border rounded transform rotate-180 mr-2 [writing-mode:vertical-rl] [text-orientation:mixed]',
       seats: 'flex flex-col gap-1 items-start'
     }
   } else if (rotation === 180) {
@@ -120,8 +120,8 @@ const getLayoutClasses = computed(() => {
       container: 'flex flex-col gap-1',
       rowSection: 'flex flex-col-reverse',
       separator: 'flex items-center gap-2 mt-1.5',
-      separatorLine: 'flex-1 h-px bg-gray-300',
-      separatorLabel: 'text-xs font-bold text-gray-600 bg-white px-2 py-1 border border-gray-300 rounded whitespace-nowrap',
+      separatorLine: 'flex-1 h-px bg-border',
+      separatorLabel: 'text-xs font-bold text-muted-foreground bg-card px-2 py-1 border border-border rounded whitespace-nowrap',
       seats: 'flex flex-row gap-1 items-center flex-nowrap'
     }
   } else {
@@ -129,8 +129,8 @@ const getLayoutClasses = computed(() => {
       container: 'flex flex-col gap-1',
       rowSection: 'flex flex-col',
       separator: 'flex items-center gap-2 mb-1.5',
-      separatorLine: 'flex-1 h-px bg-gray-300',
-      separatorLabel: 'text-xs font-bold text-gray-600 bg-white px-2 py-1 border border-gray-300 rounded whitespace-nowrap',
+      separatorLine: 'flex-1 h-px bg-border',
+      separatorLabel: 'text-xs font-bold text-muted-foreground bg-card px-2 py-1 border border-border rounded whitespace-nowrap',
       seats: 'flex flex-row gap-1 items-center flex-nowrap'
     }
   }
@@ -148,10 +148,10 @@ const getBlockNameClasses = computed(() => {
 </script>
 
 <template>
-  <div class="relative bg-white border border-gray-300 rounded-md p-3 shadow-sm w-fit h-fit max-w-none">
+  <div class="relative bg-card border border-border rounded-md p-3 shadow-sm w-fit h-fit max-w-none">
     <div
       :class="[
-        'z-10 bg-white px-1.5 py-0.5 rounded text-sm font-bold text-gray-800 shadow-sm border border-gray-200',
+        'z-10 bg-card px-1.5 py-0.5 rounded text-sm font-bold text-foreground shadow-sm border border-border',
         getBlockNameClasses
       ]"
     >

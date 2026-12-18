@@ -10,6 +10,7 @@ import { Label } from '@/Components/ui/label'
 import { Textarea } from '@/Components/ui/textarea'
 import { Alert } from '@/Components/ui/alert'
 import { Badge } from '@/Components/ui/badge'
+import DarkModeToggle from '@/Components/DarkModeToggle.vue'
 import {
   ArrowLeft,
   Calendar,
@@ -64,7 +65,7 @@ const bookingStatus = computed(() => {
     if (props.booking.picked_up_at) {
         return {
             status: 'picked_up',
-            color: 'bg-purple-100 text-purple-800 border-purple-200',
+            color: 'bg-purple-100 dark:bg-purple-950/25 text-purple-800 dark:text-purple-200 border-purple-200 dark:border-purple-900',
             text: 'Ticket Picked Up',
             icon: CheckCircle
         }
@@ -73,7 +74,7 @@ const bookingStatus = computed(() => {
     if (now.isAfter(eventStart)) {
         return {
             status: 'completed',
-            color: 'bg-gray-100 text-gray-800 border-gray-200',
+            color: 'bg-muted text-foreground border-border',
             text: 'Event Completed',
             icon: CheckCircle
         }
@@ -82,7 +83,7 @@ const bookingStatus = computed(() => {
     if (now.isAfter(reservationEnd)) {
         return {
             status: 'cancelled',
-            color: 'bg-red-100 text-red-800 border-red-200',
+            color: 'bg-red-100 dark:bg-red-950/25 text-red-800 dark:text-red-200 border-red-200 dark:border-red-900',
             text: 'Cancelled',
             icon: AlertCircle
         }
@@ -90,7 +91,7 @@ const bookingStatus = computed(() => {
 
     return {
         status: 'active',
-        color: 'bg-green-100 text-green-800 border-green-200',
+        color: 'bg-green-100 dark:bg-green-950/25 text-green-800 dark:text-green-200 border-green-200 dark:border-green-900',
         text: 'Active',
         icon: CheckCircle
     }
@@ -118,24 +119,23 @@ function updateBooking() {
 <template>
     <Head title="Manage Reservation" />
 
-    <div class="min-h-screen bg-gray-50">
+    <div class="min-h-screen bg-background">
         <!-- Header -->
-        <div class="bg-white shadow-sm border-b">
+        <div class="bg-card shadow-sm border-b">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between h-16 lg:h-20">
-                    <div class="flex items-center space-x-4">
-                        <Link :href="route('bookings.index')" class="flex items-center text-gray-600 hover:text-gray-900 transition-colors">
-                            <ArrowLeft class="h-5 w-5 mr-2" />
-                            Back to Reservations
-                        </Link>
-                    </div>
-                    <h1 class="text-xl lg:text-2xl font-semibold">Manage Reservation</h1>
-                    <div class="flex items-center space-x-4">
+                <div class="flex items-center justify-between gap-3 h-16 lg:h-20">
+                    <Link :href="route('bookings.index')" aria-label="Back to Reservations" class="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+                        <ArrowLeft class="h-5 w-5" />
+                        <span class="hidden md:inline">Back to Reservations</span>
+                    </Link>
+                    <h1 class="truncate text-xl lg:text-2xl font-semibold">Manage Reservation</h1>
+                    <div class="flex items-center gap-3">
+                        <DarkModeToggle />
                         <!-- Admin button for admin users -->
-                        <Link v-if="$page.props.auth.user?.is_admin" :href="route('admin.dashboard')">
+                        <Link v-if="$page.props.auth.user?.is_admin" :href="route('admin.dashboard')" aria-label="Switch to Admin">
                             <Button variant="outline" size="sm">
-                                <Settings class="mr-2 h-4 w-4" />
-                                Switch to Admin
+                                <Settings class="h-4 w-4" />
+                                <span class="hidden md:inline">Switch to Admin</span>
                             </Button>
                         </Link>
                     </div>
@@ -147,45 +147,45 @@ function updateBooking() {
             <!-- Event Information Card -->
             <Card class="mb-8">
                 <div class="p-6">
-                    <div class="flex items-start justify-between mb-6">
-                        <div>
-                            <h2 class="text-2xl font-bold text-gray-900 mb-2">{{ event.name }}</h2>
-                            <div class="space-y-2 text-gray-600">
-                                <div class="flex items-center">
-                                    <Calendar class="h-4 w-4 mr-2" />
+                    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6">
+                        <div class="flex-1 basis-40 min-w-0">
+                            <h2 class="text-2xl font-bold text-foreground break-words mb-2">{{ event.name }}</h2>
+                            <div class="space-y-2 text-muted-foreground">
+                                <div class="flex items-center gap-2">
+                                    <Calendar class="h-4 w-4 shrink-0" />
                                     <span>{{ fmt(event.starts_at, 'MMMM D, YYYY') }}</span>
                                 </div>
-                                <div class="flex items-center">
-                                    <Clock class="h-4 w-4 mr-2" />
+                                <div class="flex items-center gap-2">
+                                    <Clock class="h-4 w-4 shrink-0" />
                                     <span>{{ fmt(event.starts_at, 'HH:mm') }}</span>
                                 </div>
-                                <div class="flex items-center">
-                                    <MapPin class="h-4 w-4 mr-2" />
+                                <div class="flex items-center gap-2">
+                                    <MapPin class="h-4 w-4 shrink-0" />
                                     <span>{{ event.room.name }}</span>
                                 </div>
                             </div>
                         </div>
-                        <Badge :class="bookingStatus.color" class="flex items-center">
-                            <component :is="bookingStatus.icon" class="h-3 w-3 mr-1" />
+                        <Badge :class="bookingStatus.color">
+                            <component :is="bookingStatus.icon" class="h-3 w-3" />
                             {{ bookingStatus.text }}
                         </Badge>
                     </div>
 
                     <!-- Seat Information -->
-                    <div class="bg-gray-50 rounded-lg p-4">
-                        <h3 class="font-semibold text-gray-900 mb-2">Your Seat</h3>
-                        <div class="text-lg font-medium text-gray-900">
+                    <div class="bg-muted rounded-lg p-4">
+                        <h3 class="font-semibold text-foreground mb-2">Your Seat</h3>
+                        <div class="text-lg font-medium text-foreground">
                             {{ booking.seat.row.block.name }} - {{ booking.seat.row.name }} - Seat {{ booking.seat.label }}
                         </div>
-                        <div class="text-sm text-gray-600 mt-1">
+                        <div class="text-sm text-muted-foreground mt-1">
                             Booked on {{ formatDateAtTime(booking.created_at) }}
                         </div>
-                        <div v-if="booking.booking_code" class="mt-3 pt-3 border-t border-gray-200">
-                            <div class="text-sm text-gray-600 mb-1">Booking Code for Ticket Pickup:</div>
-                            <div class="text-2xl font-mono font-bold bg-white px-3 py-2 rounded border-2 border-gray-300 text-center text-gray-900 max-w-24">
+                        <div v-if="booking.booking_code" class="mt-3 pt-3 border-t border-border">
+                            <div class="text-sm text-muted-foreground mb-1">Booking Code for Ticket Pickup:</div>
+                            <div class="text-2xl font-mono font-bold bg-card px-3 py-2 rounded border-2 border-border text-center text-foreground max-w-24">
                                 {{ booking.booking_code }}
                             </div>
-                            <div class="text-xs text-gray-500 mt-2">
+                            <div class="text-xs text-muted-foreground mt-2">
                                 Bring this code to the infodesk to exchange for your Priority Access Ticket
                             </div>
                         </div>
@@ -196,20 +196,19 @@ function updateBooking() {
             <!-- Seat Layout -->
             <Card v-if="blocks && blocks.length > 0" class="mb-8">
                 <div class="p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">Seat Location</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
+                        <h3 class="text-lg font-semibold text-foreground">Seat Location</h3>
                         <Button
                             variant="outline"
                             size="sm"
                             @click="showRoomPlan = !showRoomPlan"
-                            class="flex items-center gap-2"
                         >
                             <component :is="showRoomPlan ? ChevronUp : ChevronDown" class="h-4 w-4" />
                             {{ showRoomPlan ? 'Hide Room Plan' : 'Show Room Plan' }}
                         </Button>
                     </div>
 
-                    <div v-if="showRoomPlan" class="bg-gray-50 rounded-lg p-4">
+                    <div v-if="showRoomPlan">
                         <SeatLayout
                             :event="event"
                             :room="event.room"
@@ -218,79 +217,64 @@ function updateBooking() {
                             :selected-seats="userBookedSeats"
                             :booked-seats="bookedSeats"
                             :admin-mode="false"
+                            selected-label="Your Seat"
                         />
-                        <div class="mt-4 text-sm text-gray-600">
-                            <div class="flex items-center gap-4">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-blue-500 rounded border border-blue-600"></div>
-                                    <span>Your Seat</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-red-500 rounded border border-red-600"></div>
-                                    <span>Booked</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-4 h-4 bg-emerald-500 rounded border border-emerald-600"></div>
-                                    <span>Available</span>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </Card>
 
             <!-- Status Messages -->
             <div class="mb-8">
-                <Alert v-if="booking.picked_up_at" class="mb-4 border-purple-200 bg-purple-50">
+                <Alert v-if="booking.picked_up_at" variant="info_purple" class="mb-4">
                     <Info class="h-4 w-4" />
                     <div>
                         <div class="font-medium">Ticket Picked Up</div>
-                        <div class="text-sm text-gray-600 mt-1">
+                        <div class="text-sm text-muted-foreground mt-1">
                             Your ticket was picked up on {{ formatDateAtTime(booking.picked_up_at) }}.
                             You can no longer modify or cancel this reservation.
                         </div>
                     </div>
                 </Alert>
 
-                <Alert v-else-if="!canModify && dayjs().isBefore(dayjs(event.starts_at))" class="mb-4 border-red-200 bg-red-50">
+                <Alert v-else-if="!canModify && dayjs().isBefore(dayjs(event.starts_at))" variant="danger" class="mb-4">
                     <AlertCircle class="h-4 w-4" />
                     <div>
                         <div class="font-medium">Reservation Cancelled</div>
-                        <div class="text-sm text-gray-600 mt-1">
+                        <div class="text-sm text-muted-foreground mt-1">
                             Your reservation was cancelled because you didn't pick up your PAT before the deadline.
                         </div>
                     </div>
                 </Alert>
 
-                <Alert v-else-if="dayjs().isAfter(dayjs(event.starts_at))" class="mb-4 border-gray-200 bg-gray-50">
+                <Alert v-else-if="dayjs().isAfter(dayjs(event.starts_at))" class="mb-4 border-border bg-muted">
                     <CheckCircle class="h-4 w-4" />
                     <div>
                         <div class="font-medium">Event Completed</div>
-                        <div class="text-sm text-gray-600 mt-1">
+                        <div class="text-sm text-muted-foreground mt-1">
                             This event has already taken place. This reservation is now historical.
                         </div>
                     </div>
                 </Alert>
 
-                <Alert v-else class="mb-4 border-green-200 bg-green-50">
+                <Alert v-else variant="success" class="mb-4">
                     <CheckCircle class="h-4 w-4" />
                     <div>
                         <div class="font-medium">Active Reservation</div>
-                        <div class="text-sm text-gray-600 mt-1">
+                        <div class="text-sm text-muted-foreground mt-1">
                             You can modify or cancel this reservation until {{ formatDateAtTime(event.reservation_ends_at) }}.
                         </div>
                     </div>
                 </Alert>
 
                 <!-- PAT Pickup Warning -->
-                <Alert v-if="!booking.picked_up_at && dayjs().isBefore(dayjs(event.reservation_ends_at))" class="mb-4 border-amber-200 bg-amber-50">
+                <Alert v-if="!booking.picked_up_at && dayjs().isBefore(dayjs(event.reservation_ends_at))" variant="warning" class="mb-4">
                     <AlertCircle class="h-4 w-4" />
                     <div>
-                        <div class="font-medium text-amber-900">Important: Pickup Required</div>
-                        <div class="text-sm text-amber-800 mt-1">
+                        <div class="font-medium">Important: Pickup Required</div>
+                        <div class="text-sm mt-1">
                             <strong>You must pick up your Priority Access Ticket (PAT) at the Infodesk before {{ formatDateAtTime(event.reservation_ends_at) }}.</strong>
                         </div>
-                        <div class="text-sm text-amber-800 mt-2">
+                        <div class="text-sm mt-2">
                             ⚠️ If you do not pick up your PAT before the reservation deadline, your ticket will not be valid and your reservation will be cancelled.
                         </div>
                     </div>
@@ -300,7 +284,7 @@ function updateBooking() {
             <!-- Booking Details Form -->
             <Card>
                 <div class="p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-6">Reservation Details</h3>
+                    <h3 class="text-lg font-semibold text-foreground mb-6">Reservation Details</h3>
 
                     <form @submit.prevent="updateBooking" class="space-y-6">
                         <div>
@@ -313,7 +297,7 @@ function updateBooking() {
                                 class="mt-2"
                                 required
                             />
-                            <div v-if="form.errors.name" class="text-red-600 text-sm mt-1">{{ form.errors.name }}</div>
+                            <div v-if="form.errors.name" class="text-red-600 dark:text-red-400 text-sm mt-1">{{ form.errors.name }}</div>
                         </div>
 
                         <div>
@@ -326,7 +310,7 @@ function updateBooking() {
                                 class="mt-2"
                                 rows="3"
                             />
-                            <div v-if="form.errors.comment" class="text-red-600 text-sm mt-1">{{ form.errors.comment }}</div>
+                            <div v-if="form.errors.comment" class="text-red-600 dark:text-red-400 text-sm mt-1">{{ form.errors.comment }}</div>
                         </div>
 
                         <!-- Action Buttons -->
@@ -336,7 +320,7 @@ function updateBooking() {
                                 :disabled="form.processing"
                                 class="flex items-center justify-center"
                             >
-                                <Edit3 class="h-4 w-4 mr-2" />
+                                <Edit3 class="h-4 w-4" />
                                 {{ form.processing ? 'Saving...' : 'Save Changes' }}
                             </Button>
 
@@ -347,7 +331,7 @@ function updateBooking() {
                                 :disabled="form.processing"
                                 class="flex items-center justify-center"
                             >
-                                <Trash2 class="h-4 w-4 mr-2" />
+                                <Trash2 class="h-4 w-4" />
                                 Cancel Reservation
                             </Button>
                         </div>

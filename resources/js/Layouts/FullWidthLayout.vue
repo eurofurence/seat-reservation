@@ -19,13 +19,13 @@ import ToastProvider from '@/Components/ToastProvider.vue'
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: #f7f8fa;
+  background-color: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Segoe UI, Arial, Roboto, 'PingFang SC', 'miui', 'Hiragino Sans GB', 'Microsoft Yahei', sans-serif;
 }
 
 .fullwidth-viewport {
   width: 100%;
-  background-color: #fff;
+  background-color: var(--card);
   min-height: 100vh;
   min-height: 100dvh;
   position: relative;

@@ -25,6 +25,7 @@ interface Props {
   reservedSeats?: number[]
   previewSeats?: number[]
   adminMode?: boolean
+  selectedLabel?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -32,6 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
   reservedSeats: () => [],
   previewSeats: () => [],
   adminMode: false,
+  selectedLabel: 'Selected',
 })
 
 const emit = defineEmits<{
@@ -238,7 +240,7 @@ watch(() => props.selectedSeats, (newSeats) => {
     <!-- Main Layout Grid with Panzoom -->
     <div class="layout-container" ref="panzoomContainer">
       <div class="panzoom-content">
-        <table class="seat-layout-table p-32 bg-white">
+        <table class="seat-layout-table p-32 bg-card">
           <tbody>
             <tr v-for="(row, rowIndex) in layoutGrid" :key="rowIndex">
               <template v-for="(cell, colIndex) in row" :key="colIndex">
@@ -317,7 +319,7 @@ watch(() => props.selectedSeats, (newSeats) => {
               @booked-seat-click="handleBookedSeatClick"
               @seat-hover="handleSeatHover"
               @seat-leave="handleSeatLeave"
-              class="border-orange-400 bg-orange-50"
+              class="border-orange-400 bg-orange-50 dark:bg-orange-950/40"
             />
           </div>
         </div>
@@ -327,15 +329,15 @@ watch(() => props.selectedSeats, (newSeats) => {
     <!-- Legend -->
     <div v-if="!adminMode" class="seat-legend">
       <div class="legend-item">
-        <span class="seat seat-available"></span>
+        <span class="seat bg-emerald-500 border-emerald-600"></span>
         <span>Available</span>
       </div>
       <div class="legend-item">
-        <span class="seat seat-selected"></span>
-        <span>Selected</span>
+        <span class="seat bg-blue-500 border-blue-600"></span>
+        <span>{{ selectedLabel }}</span>
       </div>
       <div class="legend-item">
-        <span class="seat seat-booked"></span>
+        <span class="seat bg-red-500 border-red-600 opacity-70"></span>
         <span>Booked</span>
       </div>
     </div>
@@ -348,7 +350,7 @@ watch(() => props.selectedSeats, (newSeats) => {
   max-width: 100%;
   margin: 0 auto;
   padding: 20px;
-  background: #f8fafc;
+  background: var(--muted);
   border-radius: 8px;
 }
 
@@ -358,7 +360,7 @@ watch(() => props.selectedSeats, (newSeats) => {
   height: 80vh;
   width: 100%;
   cursor: grab;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -388,14 +390,14 @@ watch(() => props.selectedSeats, (newSeats) => {
 }
 
 .stage-layout-cell {
-  background: linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
-              linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
-              linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
-              linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+  background: linear-gradient(45deg, var(--border) 25%, transparent 25%),
+              linear-gradient(-45deg, var(--border) 25%, transparent 25%),
+              linear-gradient(45deg, transparent 75%, var(--border) 75%),
+              linear-gradient(-45deg, transparent 75%, var(--border) 75%);
   background-size: 8px 8px;
   background-position: 0 0, 0 4px, 4px -4px, -4px 0px;
-  background-color: #f3f4f6;
-  border: 2px solid #d1d5db;
+  background-color: var(--muted);
+  border: 2px solid var(--border);
   border-radius: 6px;
   margin: 4px;
   padding: 0;
@@ -429,15 +431,15 @@ watch(() => props.selectedSeats, (newSeats) => {
 .unplaced-blocks {
   margin-top: 20px;
   padding: 16px;
-  background: white;
+  background: var(--card);
   border-radius: 8px;
-  border: 2px dashed #d1d5db;
+  border: 2px dashed var(--border);
 }
 
 .unplaced-title {
   font-size: 16px;
   font-weight: bold;
-  color: #374151;
+  color: var(--foreground);
   margin-bottom: 12px;
 }
 
@@ -449,11 +451,12 @@ watch(() => props.selectedSeats, (newSeats) => {
 
 .seat-legend {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 8px 20px;
   margin-top: 16px;
   padding: 12px;
-  background: white;
+  background: var(--card);
   border-radius: 6px;
 }
 
@@ -462,13 +465,17 @@ watch(() => props.selectedSeats, (newSeats) => {
   align-items: center;
   gap: 6px;
   font-size: 14px;
-  color: #374151;
+  color: var(--foreground);
+  white-space: nowrap;
 }
 
 .legend-item .seat {
   width: 20px;
   height: 20px;
   margin: 0;
+  border-width: 1px;
+  border-radius: 0.25rem;
+  flex-shrink: 0;
 }
 
 .empty-cell {
@@ -478,7 +485,7 @@ watch(() => props.selectedSeats, (newSeats) => {
 }
 
 .stage-text {
-  color: #6b7280;
+  color: var(--muted-foreground);
   font-weight: bold;
   font-size: 14px;
   letter-spacing: 0.1em;
@@ -518,6 +525,12 @@ watch(() => props.selectedSeats, (newSeats) => {
   user-select: none;
 }
 
+.dark .entrance-text {
+  background-color: rgba(245, 158, 11, 0.15);
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+
 .entrance-arrow {
   width: 18px;
   height: 18px;
@@ -544,10 +557,10 @@ watch(() => props.selectedSeats, (newSeats) => {
   align-items: center;
   justify-content: center;
   padding: 6px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
+  background-color: var(--muted);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  color: #1f2937;
+  color: var(--foreground);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
