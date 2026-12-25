@@ -555,7 +555,11 @@ class RoomLayoutControllerTest extends TestCase
             'name' => 'Stale Note',
         ]);
 
-        $seatingBlock = Block::factory()->seating()->create(['room_id' => $this->room->id]);
+        $seatingBlock = Block::factory()->seating()->create([
+            'room_id' => $this->room->id,
+            'position_x' => 0,
+            'position_y' => 0,
+        ]);
 
         $updateData = [
             'markerBlocks' => [

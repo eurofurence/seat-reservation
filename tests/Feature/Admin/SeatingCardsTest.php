@@ -11,33 +11,39 @@ use App\Models\Row;
 use App\Models\Seat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class SeatingCardsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_master_card_max_height_for_19_character_event_name()
+    #[Test]
+    public function master_card_max_height_for_19_character_event_name()
     {
         $this->assertSame(110, SeatingCardsController::masterCardMaxHeight(str_repeat('a', 19)));
     }
 
-    public function test_master_card_max_height_for_20_character_event_name()
+    #[Test]
+    public function master_card_max_height_for_20_character_event_name()
     {
         $this->assertSame(90, SeatingCardsController::masterCardMaxHeight(str_repeat('a', 20)));
     }
 
-    public function test_master_card_max_height_for_19_character_multibyte_event_name()
+    #[Test]
+    public function master_card_max_height_for_19_character_multibyte_event_name()
     {
         $this->assertSame(110, SeatingCardsController::masterCardMaxHeight(str_repeat('é', 19)));
     }
 
-    public function test_master_card_max_height_for_20_character_multibyte_event_name()
+    #[Test]
+    public function master_card_max_height_for_20_character_multibyte_event_name()
     {
         $this->assertSame(90, SeatingCardsController::masterCardMaxHeight(str_repeat('é', 20)));
     }
 
-    public function test_seating_cards_generates_pdf_download()
+    #[Test]
+    public function seating_cards_generates_pdf_download()
     {
         // Create a user with admin permissions
         $adminUser = User::factory()->create(['is_admin' => true]);
@@ -68,7 +74,8 @@ class SeatingCardsTest extends TestCase
         $this->assertStringContainsString('seating-cards-test-event', $response->headers->get('content-disposition'));
     }
 
-    public function test_seating_cards_pdf_with_multiple_bookings()
+    #[Test]
+    public function seating_cards_pdf_with_multiple_bookings()
     {
         // Create a user with admin permissions
         $adminUser = User::factory()->create(['is_admin' => true]);
@@ -105,7 +112,8 @@ class SeatingCardsTest extends TestCase
         $this->assertStringContainsString('seating-cards-conference-2024', $response->headers->get('content-disposition'));
     }
 
-    public function test_seating_cards_requires_admin_access()
+    #[Test]
+    public function seating_cards_requires_admin_access()
     {
         // Create a regular user (not admin)
         $user = User::factory()->create(['is_admin' => false]);
@@ -125,7 +133,8 @@ class SeatingCardsTest extends TestCase
         );
     }
 
-    public function test_seating_cards_excludes_unpicked_bookings_when_toggle_is_off()
+    #[Test]
+    public function seating_cards_excludes_unpicked_bookings_when_toggle_is_off()
     {
         $adminUser = User::factory()->create(['is_admin' => true]);
         $room = Room::factory()->create();
@@ -161,7 +170,8 @@ class SeatingCardsTest extends TestCase
         $response->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_seating_cards_includes_unpicked_bookings_when_toggle_is_on()
+    #[Test]
+    public function seating_cards_includes_unpicked_bookings_when_toggle_is_on()
     {
         $adminUser = User::factory()->create(['is_admin' => true]);
         $room = Room::factory()->create();
@@ -197,7 +207,8 @@ class SeatingCardsTest extends TestCase
         $response->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_seating_cards_returns_error_when_no_bookings_and_toggle_is_off()
+    #[Test]
+    public function seating_cards_returns_error_when_no_bookings_and_toggle_is_off()
     {
         $adminUser = User::factory()->create(['is_admin' => true]);
         $room = Room::factory()->create();
@@ -223,7 +234,8 @@ class SeatingCardsTest extends TestCase
         $response->assertSessionHas('error');
     }
 
-    public function test_seating_cards_unpicked_booking_contains_not_picked_up_marker()
+    #[Test]
+    public function seating_cards_unpicked_booking_contains_not_picked_up_marker()
     {
         $adminUser = User::factory()->create(['is_admin' => true]);
         $room = Room::factory()->create();

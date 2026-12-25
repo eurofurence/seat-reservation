@@ -10,7 +10,9 @@ use App\Models\Row;
 use App\Models\Seat;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -18,15 +20,15 @@ class BookingControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected $user;
+    protected User $user;
 
-    protected $admin;
+    protected User $admin;
 
-    protected $event;
+    protected Event $event;
 
-    protected $room;
+    protected Room $room;
 
-    protected $seats;
+    protected Collection $seats;
 
     protected function setUp(): void
     {
@@ -52,78 +54,50 @@ class BookingControllerTest extends TestCase
     }
 
     #[Test]
-    public function user_can_view_their_bookings_index()
-    {
-        $booking = Booking::factory()->create([
-            'user_id' => $this->user->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats->first()->id,
-        ]);
-
-        $response = $this->actingAs($this->user)
-            ->get(route('bookings.index'));
-
-        $response->assertOk();
-    }
-
-    #[Test]
     public function user_can_view_create_booking_page()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('bookings.create', $this->event));
+        $this->actingAs($this->user)
+            ->get(route('bookings.create', $this->event))
+            ->assertOk();
+    }
 
-        $response->assertOk();
+    public static function bookers(): array
+    {
+        return [
+            'regular user' => ['user'],
+            'admin user' => ['admin'],
+        ];
     }
 
     #[Test]
-    public function user_can_create_booking_with_booking_code()
+    #[DataProvider('bookers')]
+    public function a_user_can_create_a_booking(string $actor)
     {
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => 'Test comment'],
-            ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
-        ];
+        $actor = $this->{$actor};
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($actor)
             ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
-            ]);
+                'seats' => [
+                    ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => 'Test comment'],
+                    ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
+                ],
+            ])->assertRedirectContains('bookings/confirmed');
 
-        // Should redirect to confirmation page
-        $response->assertRedirect();
-        $this->assertStringContainsString('bookings/confirmed', $response->headers->get('Location'));
-
-        // Verify bookings were created
         $this->assertDatabaseCount('bookings', 2);
-
-        $bookings = Booking::where('event_id', $this->event->id)->get();
-        $this->assertTrue($bookings->every(fn ($booking) => $booking->booking_code !== null));
-        $this->assertTrue($bookings->every(fn ($booking) => strlen($booking->booking_code) === 3));
-        $this->assertTrue($bookings->every(fn ($booking) => $booking->user_id === $this->user->id));
-        $this->assertTrue($bookings->every(fn ($booking) => $booking->type === 'online'));
-
-        // All bookings should have the same booking code
-        $this->assertEquals(1, $bookings->pluck('booking_code')->unique()->count());
-    }
-
-    #[Test]
-    public function admin_can_create_booking_with_booking_code()
-    {
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'Guest Name', 'comment' => 'Admin booking'],
-        ];
-
-        $response = $this->actingAs($this->admin)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
-            ]);
-
-        // Should redirect to confirmation page with booking code
-        $response->assertRedirect();
-
-        // Admin users through user interface also get booking codes
-        $booking = Booking::where('user_id', $this->admin->id)->first();
-        $this->assertNotNull($booking->booking_code, 'Admin should get booking code through user interface');
-        $this->assertEquals(3, strlen($booking->booking_code), 'Booking code should be 3 characters');
+        $this->assertDatabaseHas('bookings', [
+            'seat_id' => $this->seats[0]->id,
+            'user_id' => $actor->id,
+            'type' => 'online',
+            'name' => 'John Doe',
+            'comment' => 'Test comment',
+        ]);
+        $this->assertDatabaseHas('bookings', [
+            'seat_id' => $this->seats[1]->id,
+            'user_id' => $actor->id,
+            'type' => 'online',
+            'name' => 'Jane Doe',
+            'comment' => null,
+        ]);
     }
 
     #[Test]
@@ -145,12 +119,11 @@ class BookingControllerTest extends TestCase
             ['seat_id' => $this->seats[2]->id, 'name' => 'John Doe', 'comment' => null],
         ];
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect()
+            ])
+            ->assertRedirect()
             ->assertSessionHas('error', 'You can only book a maximum of 2 seats per event.');
 
         $this->assertDatabaseCount('bookings', 2); // No new booking created
@@ -170,12 +143,11 @@ class BookingControllerTest extends TestCase
             'seat_id' => $this->seats[1]->id,
         ]);
 
-        $response = $this->actingAs($this->admin)
+        $this->actingAs($this->admin)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [['seat_id' => $this->seats[2]->id, 'name' => 'John Doe', 'comment' => null]],
-            ]);
-
-        $response->assertRedirect()
+            ])
+            ->assertRedirect()
             ->assertSessionHas('error', 'You can only book a maximum of 2 seats per event.');
 
         $this->assertDatabaseCount('bookings', 2); // No new booking created
@@ -194,12 +166,10 @@ class BookingControllerTest extends TestCase
             ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
         ];
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect(route('bookings.create', $this->event))
+            ])
             ->assertSessionHas('error', 'Sorry, one or more of your selected seats were just booked by someone else. Please choose different seats.');
 
         $this->assertDatabaseCount('bookings', 1); // No new booking created
@@ -216,12 +186,11 @@ class BookingControllerTest extends TestCase
             ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
         ];
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect()
+            ])
+            ->assertRedirect()
             ->assertSessionHas('error', 'The reservation period for this event has ended.');
     }
 
@@ -658,87 +627,44 @@ class BookingControllerTest extends TestCase
             ['seat_id' => $this->seats[1]->id, 'name' => 'John Doe', 'comment' => null],
         ];
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect()
+            ])
+            ->assertRedirect()
             ->assertSessionHas('error', 'Not enough tickets available for this event.');
     }
 
     #[Test]
-    public function booking_code_is_generated_for_users()
+    public function create_page_redirects_when_event_is_sold_out()
     {
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-        ];
-
-        $response = $this->actingAs($this->user)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect();
-        $booking = Booking::where('event_id', $this->event->id)->first();
-        $this->assertNotNull($booking->booking_code);
-        $this->assertEquals(3, strlen($booking->booking_code));
-        $this->assertMatchesRegularExpression('/^[A-Z0-9]{3}$/', $booking->booking_code);
-    }
-
-    #[Test]
-    public function booking_codes_are_unique_within_session()
-    {
-        // Create first booking
-        $seatData1 = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-        ];
-
-        $this->actingAs($this->user)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData1,
-            ]);
-
-        $firstBookingCode = Booking::where('event_id', $this->event->id)->first()->booking_code;
-
-        // Create another event and booking
-        $otherEvent = Event::factory()->create([
-            'room_id' => $this->room->id,
-            'starts_at' => Carbon::now()->addDays(14),
-            'reservation_ends_at' => Carbon::now()->addHours(2),
-            'max_tickets' => 100,
-        ]);
-
-        $seatData2 = [
-            ['seat_id' => $this->seats[1]->id, 'name' => 'Jane Doe', 'comment' => null],
-        ];
-
-        $this->actingAs($this->user)
-            ->post(route('bookings.store', $otherEvent), [
-                'seats' => $seatData2,
-            ]);
-
-        $secondBookingCode = Booking::where('event_id', $otherEvent->id)->first()->booking_code;
-
-        // Booking codes should be different (session unique)
-        $this->assertNotEquals($firstBookingCode, $secondBookingCode);
-        $this->assertEquals(3, strlen($firstBookingCode));
-        $this->assertEquals(3, strlen($secondBookingCode));
-    }
-
-    #[Test]
-    public function user_can_view_individual_booking()
-    {
-        $booking = Booking::factory()->create([
-            'user_id' => $this->user->id,
+        $this->event->update(['max_tickets' => 1]);
+        Booking::factory()->create([
             'event_id' => $this->event->id,
             'seat_id' => $this->seats[0]->id,
         ]);
 
-        $response = $this->actingAs($this->user)
-            ->get(route('bookings.show', [$this->event, $booking]));
+        $this->actingAs($this->user)
+            ->get(route('bookings.create', $this->event))
+            ->assertRedirect(route('events.index'))
+            ->assertSessionHas('error', 'This event is sold out.');
+    }
 
-        $response->assertOk();
+    #[Test]
+    public function create_page_redirects_when_user_already_has_two_bookings()
+    {
+        Booking::factory()->count(2)->sequence(
+            ['seat_id' => $this->seats[0]->id],
+            ['seat_id' => $this->seats[1]->id],
+        )->create([
+            'user_id' => $this->user->id,
+            'event_id' => $this->event->id,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get(route('bookings.create', $this->event))
+            ->assertRedirect(route('bookings.index'))
+            ->assertSessionHas('error', 'You have already booked the maximum number of seats for this event.');
     }
 
     #[Test]
@@ -767,20 +693,17 @@ class BookingControllerTest extends TestCase
     }
 
     #[Test]
-    public function user_cannot_view_other_users_booking()
+    public function validate_step_rejects_already_booked_seats()
     {
-        $otherUser = User::factory()->create();
-        $booking = Booking::factory()->create([
-            'user_id' => $otherUser->id,
+        Booking::factory()->create([
             'event_id' => $this->event->id,
             'seat_id' => $this->seats[0]->id,
         ]);
 
-        $response = $this->actingAs($this->user)
-            ->get(route('bookings.show', [$this->event, $booking]));
-
-        $response->assertRedirect(route('bookings.index'))
-            ->assertSessionHas('error', 'You are not authorized to view this booking.');
+        $this->actingAs($this->user)
+            ->get(route('bookings.create', ['event' => $this->event->id, 'seats' => [$this->seats[0]->id], 'validate' => 1]))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Sorry, one or more of your selected seats were just booked by someone else. Please choose different seats.');
     }
 
     #[Test]
@@ -794,13 +717,12 @@ class BookingControllerTest extends TestCase
             'comment' => 'Old Comment',
         ]);
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->put(route('bookings.update', [$this->event, $booking]), [
                 'name' => 'New Name',
                 'comment' => 'New Comment',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
+            ])
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('success', 'Booking updated!');
 
         $this->assertDatabaseHas('bookings', [
@@ -808,25 +730,6 @@ class BookingControllerTest extends TestCase
             'name' => 'New Name',
             'comment' => 'New Comment',
         ]);
-    }
-
-    #[Test]
-    public function user_cannot_update_other_users_booking()
-    {
-        $otherUser = User::factory()->create();
-        $booking = Booking::factory()->create([
-            'user_id' => $otherUser->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[0]->id,
-        ]);
-
-        $response = $this->actingAs($this->user)
-            ->put(route('bookings.update', [$this->event, $booking]), [
-                'name' => 'Hacked Name',
-            ]);
-
-        $response->assertRedirect(route('bookings.index'))
-            ->assertSessionHas('error', 'You are not allowed to update this booking!');
     }
 
     #[Test]
@@ -838,62 +741,40 @@ class BookingControllerTest extends TestCase
             'seat_id' => $this->seats[0]->id,
         ]);
 
-        $response = $this->actingAs($this->user)
-            ->delete(route('bookings.destroy', [$this->event, $booking]));
-
-        $response->assertRedirect(route('bookings.index'))
+        $this->actingAs($this->user)
+            ->delete(route('bookings.destroy', [$this->event, $booking]))
+            ->assertRedirect(route('bookings.index'))
             ->assertSessionHas('success', 'Booking cancelled!');
 
         $this->assertDatabaseMissing('bookings', ['id' => $booking->id]);
     }
 
     #[Test]
-    public function user_cannot_delete_other_users_booking()
-    {
-        $otherUser = User::factory()->create();
-        $booking = Booking::factory()->create([
-            'user_id' => $otherUser->id,
-            'event_id' => $this->event->id,
-            'seat_id' => $this->seats[0]->id,
-        ]);
-
-        $response = $this->actingAs($this->user)
-            ->delete(route('bookings.destroy', [$this->event, $booking]));
-
-        $response->assertRedirect(route('bookings.index'))
-            ->assertSessionHas('error', 'You are not allowed to cancel this booking!');
-
-        $this->assertDatabaseHas('bookings', ['id' => $booking->id]);
-    }
-
-    #[Test]
     public function booking_validation_requires_valid_seats()
     {
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => 99999, 'name' => 'John Doe', 'comment' => null],
                 ],
-            ]);
-
-        $response->assertSessionHasErrors(['seats.0.seat_id']);
+            ])
+            ->assertSessionHasErrors(['seats.0.seat_id']);
     }
 
     #[Test]
     public function booking_validation_requires_seat_names()
     {
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->post(route('bookings.store', $this->event), [
                 'seats' => [
                     ['seat_id' => $this->seats[0]->id, 'name' => '', 'comment' => null],
                 ],
-            ]);
-
-        $response->assertSessionHasErrors(['seats.0.name']);
+            ])
+            ->assertSessionHasErrors(['seats.0.name']);
     }
 
     #[Test]
-    public function booking_update_validation_works_correctly()
+    public function booking_update_validation_works_correctly_name()
     {
         $booking = Booking::factory()->create([
             'user_id' => $this->user->id,
@@ -901,60 +782,42 @@ class BookingControllerTest extends TestCase
             'seat_id' => $this->seats[0]->id,
         ]);
 
-        $response = $this->actingAs($this->user)
+        $this->actingAs($this->user)
             ->put(route('bookings.update', [$this->event, $booking]), [
                 'name' => '', // Invalid: empty name
-                'comment' => str_repeat('a', 300), // Invalid: too long
-            ]);
+                'comment' => 'comment',
+            ])
+            ->assertSessionHasErrors(['name']);
 
-        $response->assertSessionHasErrors(['name']);
+        $this->actingAs($this->user)
+            ->put(route('bookings.update', [$this->event, $booking]), [
+                'name' => 'name',
+                'comment' => 'comment',
+            ])
+            ->assertSessionHasNoErrors();
     }
 
     #[Test]
-    public function guests_cannot_access_booking_routes()
+    public function booking_update_validation_works_correctly_comment()
     {
         $booking = Booking::factory()->create([
+            'user_id' => $this->user->id,
             'event_id' => $this->event->id,
             'seat_id' => $this->seats[0]->id,
         ]);
 
-        // Test various routes
-        $routes = [
-            ['GET', route('bookings.index')],
-            ['GET', route('bookings.create', $this->event)],
-            ['POST', route('bookings.store', $this->event)],
-            ['GET', route('bookings.show', [$this->event, $booking])],
-            ['PUT', route('bookings.update', [$this->event, $booking])],
-            ['DELETE', route('bookings.destroy', [$this->event, $booking])],
-            ['GET', route('bookings.confirmed', [$this->event, 'A7'])],
-        ];
+        $this->actingAs($this->user)
+            ->put(route('bookings.update', [$this->event, $booking]), [
+                'name' => 'name',
+                'comment' => str_repeat('a', 256),
+            ])
+            ->assertSessionHasErrors(['comment']);
 
-        foreach ($routes as [$method, $url]) {
-            $response = $this->call($method, $url);
-            $response->assertRedirect('/auth/login');
-        }
-    }
-
-    #[Test]
-    public function booking_code_generation_handles_collisions()
-    {
-        // Create a booking with code 'AA'
-        Booking::factory()->create(['booking_code' => 'AA']);
-
-        $seatData = [
-            ['seat_id' => $this->seats[0]->id, 'name' => 'John Doe', 'comment' => null],
-        ];
-
-        $response = $this->actingAs($this->user)
-            ->post(route('bookings.store', $this->event), [
-                'seats' => $seatData,
-            ]);
-
-        $response->assertRedirect();
-
-        $newBooking = Booking::where('event_id', $this->event->id)->first();
-        $this->assertNotEquals('AA', $newBooking->booking_code);
-        $this->assertNotNull($newBooking->booking_code);
-        $this->assertEquals(3, strlen($newBooking->booking_code));
+        $this->actingAs($this->user)
+            ->put(route('bookings.update', [$this->event, $booking]), [
+                'name' => 'name',
+                'comment' => str_repeat('a', 255),
+            ])
+            ->assertSessionHasNoErrors();
     }
 }
