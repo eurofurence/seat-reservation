@@ -55,7 +55,8 @@ class EventAdminController2Test extends TestCase
             ->has('events', 2)
             ->has('rooms')
             ->where('title', 'Events')
-            ->has('breadcrumbs', 0)
+            ->has('breadcrumbs', 1)
+            ->where('breadcrumbs.0.title', 'Events')
         );
     }
 

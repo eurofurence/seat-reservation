@@ -27,7 +27,9 @@ class EventAdminController extends Controller
             'events' => $events,
             'rooms' => $rooms,
             'title' => 'Events',
-            'breadcrumbs' => [],
+            'breadcrumbs' => [
+                ['title' => 'Events'],
+            ],
         ]);
     }
 
@@ -192,8 +194,8 @@ class EventAdminController extends Controller
             'selected_seats' => $this->getSelectedSeatsParameter($request),
             'title' => $event->name,
             'breadcrumbs' => [
-                ['title' => 'Events', 'url' => route('admin.events.index')],
-                ['title' => $event->name, 'url' => null],
+                ['title' => 'Events', 'route' => 'admin.events.index'],
+                ['title' => $event->name],
             ],
         ]);
     }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue'
-import { Head, useForm } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import { Button } from '@/Components/ui/button'
 import { Card } from '@/Components/ui/card'
@@ -29,8 +29,6 @@ const props = withDefaults(defineProps<{
   stageBlocks: PropStageBlock[]
   markerBlocks?: PropMarkerBlock[]
   blockIdMap?: Record<string, number>
-  title: string
-  breadcrumbs?: Array<{ title: string, url: string | null }>
 }>(), {
   bookingsCount: 0,
   markerBlocks: () => [],
@@ -618,7 +616,6 @@ const removeSpecificRow = (block: FormBlock, rowNumber: number) => {
 </script>
 
 <template>
-  <Head :title="title" />
 
   <div>
     <!-- Warning banner: shown only when this room has bookings, since saving the layout

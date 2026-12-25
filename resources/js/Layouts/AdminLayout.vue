@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { router, usePage, Head, Link } from '@inertiajs/vue3'
 import { Calendar, Home, MapPin, Menu, X, ChevronRight, ArrowLeft } from '@lucide/vue'
 import dayjs, { fmt } from '@/lib/datetime'
 import { Button } from '@/Components/ui/button'
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils.ts'
 const props = defineProps({
   title: {
     type: String,
-    default: 'Admin Dashboard'
+    default: 'Dashboard'
   },
   breadcrumbs: {
     type: Array,
@@ -32,8 +32,8 @@ const upcomingEvents = computed(() => {
     .slice(0, 10)
 })
 
-const navigateTo = (route) => {
-  router.visit(route)
+const navigateTo = (name, params) => {
+  router.visit(route(name, params))
   sidebarOpen.value = false
 }
 
@@ -41,6 +41,7 @@ const navigateTo = (route) => {
 </script>
 
 <template>
+  <Head :title="title" />
   <div class="min-h-screen bg-gray-50">
     <!-- Mobile sidebar toggle -->
     <div class="lg:hidden fixed top-4 left-4 z-50">
@@ -73,7 +74,7 @@ const navigateTo = (route) => {
         <!-- Navigation -->
         <nav class="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
           <button
-            @click="navigateTo('/admin')"
+            @click="navigateTo('admin.dashboard')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <Home class="mr-3 h-4 w-4" />
@@ -81,7 +82,7 @@ const navigateTo = (route) => {
           </button>
 
           <button
-            @click="navigateTo('/admin/events')"
+            @click="navigateTo('admin.events.index')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <Calendar class="mr-3 h-4 w-4" />
@@ -89,7 +90,7 @@ const navigateTo = (route) => {
           </button>
 
           <button
-            @click="navigateTo('/admin/rooms')"
+            @click="navigateTo('admin.rooms.index')"
             class="w-full flex items-center px-3 py-2 text-sm font-medium rounded-md hover:bg-gray-100 text-gray-700"
           >
             <MapPin class="mr-3 h-4 w-4" />
@@ -108,7 +109,7 @@ const navigateTo = (route) => {
               <button
                 v-for="event in upcomingEvents"
                 :key="event.id"
-                @click="navigateTo(`/admin/events/${event.id}`)"
+                @click="navigateTo('admin.events.show', event.id)"
                 class="w-full flex items-start px-3 py-2 text-sm rounded-md hover:bg-gray-100 text-gray-700"
               >
                 <Calendar class="mr-3 h-4 w-4 mt-0.5 flex-shrink-0" />
@@ -137,16 +138,16 @@ const navigateTo = (route) => {
         <div class="flex flex-col space-y-2">
           <!-- Breadcrumbs -->
           <nav v-if="breadcrumbs.length > 0" class="flex items-center space-x-2 text-sm text-gray-500">
-            <a href="/admin" class="hover:text-gray-700">Admin</a>
+            <Link :href="route('admin.dashboard')" class="hover:text-gray-700">Admin</Link>
             <template v-for="(breadcrumb, index) in breadcrumbs" :key="index">
               <ChevronRight class="h-4 w-4" />
-              <a
-                v-if="breadcrumb.url && index < breadcrumbs.length - 1"
-                :href="breadcrumb.url"
+              <Link
+                v-if="breadcrumb.route && index < breadcrumbs.length - 1"
+                :href="route(breadcrumb.route, breadcrumb.params)"
                 class="hover:text-gray-700"
               >
                 {{ breadcrumb.title }}
-              </a>
+              </Link>
               <span v-else class="text-gray-900 font-medium">
                 {{ breadcrumb.title }}
               </span>
@@ -160,7 +161,7 @@ const navigateTo = (route) => {
         <!-- Action buttons and header content -->
         <div class="flex items-center gap-3">
           <Button
-            @click="navigateTo('/')"
+            @click="navigateTo('dashboard')"
             variant="outline"
             size="sm"
             class="flex items-center gap-2"
@@ -168,7 +169,7 @@ const navigateTo = (route) => {
             <ArrowLeft class="h-4 w-4" />
             Back to User Portal
           </Button>
-          
+
           <!-- Slot for additional header content -->
           <div>
             <slot name="header" />
@@ -189,7 +190,7 @@ const navigateTo = (route) => {
       @click="sidebarOpen = false"
       class="fixed inset-0 bg-black/50 z-30 lg:hidden"
     />
-    
+
     <!-- Toast Notifications -->
     <ToastProvider />
   </div>

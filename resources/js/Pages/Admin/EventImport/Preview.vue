@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3'
+import { Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import SeatLayout from '@/Components/SeatLayout.vue'
 import ImportGuestList from '@/Components/Admin/ImportGuestList.vue'
@@ -17,8 +17,6 @@ const props = defineProps({
     bookedSeats: Array,
     proposal: Array,
     progress: Object,
-    title: String,
-    breadcrumbs: Array,
 })
 
 const {
@@ -45,7 +43,6 @@ const {
 </script>
 
 <template>
-    <Head :title="title"/>
 
     <div>
         <div class="mb-6 flex items-center justify-between">
