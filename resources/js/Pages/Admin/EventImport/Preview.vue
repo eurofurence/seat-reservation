@@ -64,7 +64,7 @@ const {
                         {{ form.processing ? 'Importing...' : `Confirm Import (${guests.length - skippedCount} guest${guests.length - skippedCount === 1 ? '' : 's'}${skippedCount > 0 ? `, ${skippedCount} skipped` : ''})` }}
                     </Button>
                 </div>
-                <p v-if="underQuotaCount > 0" class="text-xs text-red-600">
+                <p v-if="underQuotaCount > 0" class="text-xs text-red-600 dark:text-red-400">
                     {{ underQuotaCount }} guest{{ underQuotaCount === 1 ? '' : 's' }} still need{{ underQuotaCount === 1 ? 's' : '' }} more seats picked.
                 </p>
             </div>
@@ -75,7 +75,7 @@ const {
                 <span class="font-medium">Global import progress</span>
                 <span class="text-muted-foreground">Event {{ progress.done }} of {{ progress.total }}</span>
             </div>
-            <div class="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+            <div class="h-2 w-full overflow-hidden rounded-full bg-muted">
                 <div
                     class="h-full rounded-full bg-primary transition-all"
                     :style="{ width: `${Math.round(((progress.done - 1) / progress.total) * 100)}%` }"

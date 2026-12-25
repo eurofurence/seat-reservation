@@ -61,8 +61,8 @@ const save = () => {
                         placeholder="Name or team"
                         class="mt-1"
                     />
-                    <p v-if="form.errors.name" class="mt-1 text-sm text-red-600">{{ form.errors.name }}</p>
-                    <p v-else-if="nameChanged" class="mt-1 text-sm text-amber-600">
+                    <p v-if="form.errors.name" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.name }}</p>
+                    <p v-else-if="nameChanged" class="mt-1 text-sm text-amber-600 dark:text-amber-400">
                         Renaming this guest means a re-imported CSV using their old name won't
                         recognize them as already booked, and may book them again.
                     </p>
@@ -76,7 +76,7 @@ const save = () => {
                         class="mt-1"
                         rows="3"
                     />
-                    <p v-if="form.errors.comment" class="mt-1 text-sm text-red-600">{{ form.errors.comment }}</p>
+                    <p v-if="form.errors.comment" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.comment }}</p>
                 </div>
             </div>
             <DialogFooter>

@@ -115,7 +115,7 @@ const selectGuest = (guest: ImportGuest, index: number) => {
                 tabindex="0"
                 class="w-full text-left p-3 rounded-md border transition-colors cursor-pointer"
                 :class="[
-                    activeIndex === index ? 'border-primary bg-primary/5' : 'border-border hover:bg-gray-50',
+                    activeIndex === index ? 'border-primary bg-primary/5' : 'border-border hover:bg-accent',
                     guest.skipped ? 'opacity-60' : '',
                 ]"
                 @click="selectGuest(guest, index)"
@@ -124,7 +124,7 @@ const selectGuest = (guest: ImportGuest, index: number) => {
             >
                 <div v-if="isCollapsedAlreadyBooked(guest, index)" class="flex items-center gap-2">
                     <span class="text-sm font-medium truncate">{{ guest.guest_name }}</span>
-                    <Badge variant="secondary" class="border-emerald-500 text-emerald-700 bg-emerald-50 shrink-0">Already booked</Badge>
+                    <Badge variant="secondary" class="border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 shrink-0">Already booked</Badge>
                 </div>
                 <template v-else>
                 <div class="flex items-center justify-between gap-2">
@@ -137,10 +137,10 @@ const selectGuest = (guest: ImportGuest, index: number) => {
                         @blur="restoreIfEmpty(guest)"
                     />
                     <div class="flex items-center gap-1 shrink-0">
-                        <Badge v-if="guest.already_booked" variant="secondary" class="border-emerald-500 text-emerald-700 bg-emerald-50">Already booked</Badge>
+                        <Badge v-if="guest.already_booked" variant="secondary" class="border-emerald-500 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40">Already booked</Badge>
                         <Badge v-if="guest.skipped" variant="secondary">Skipped</Badge>
                         <Badge v-else-if="isUnderQuota(guest)" variant="destructive">{{ guest.seat_ids.length }}/{{ guest.requested_seats ?? 1 }} seats</Badge>
-                        <Badge v-else-if="isOverQuota(guest)" variant="outline" class="border-amber-500 text-amber-600">{{ guest.seat_ids.length }}/{{ guest.requested_seats ?? 1 }} seats</Badge>
+                        <Badge v-else-if="isOverQuota(guest)" variant="outline" class="border-amber-500 text-amber-600 dark:text-amber-400">{{ guest.seat_ids.length }}/{{ guest.requested_seats ?? 1 }} seats</Badge>
                         <Badge v-else-if="!guest.already_booked" variant="secondary">{{ guest.seat_ids.length }} seat{{ guest.seat_ids.length === 1 ? '' : 's' }}</Badge>
                         <Button
                             variant="outline"
@@ -174,35 +174,35 @@ const selectGuest = (guest: ImportGuest, index: number) => {
                 </div>
                 <div
                     v-if="fallbackHint(guest)"
-                    class="text-xs text-amber-600 mt-1"
+                    class="text-xs text-amber-600 dark:text-amber-400 mt-1"
                 >
                     {{ fallbackHint(guest) }}
                 </div>
                 <div v-if="guest.submission_timestamp" class="text-xs text-muted-foreground mt-1">
                     Submitted: {{ guest.submission_timestamp }}
                 </div>
-                <div v-if="nameChanged(guest)" class="text-xs text-amber-600 mt-1">
+                <div v-if="nameChanged(guest)" class="text-xs text-amber-600 dark:text-amber-400 mt-1">
                     Renaming means a re-imported CSV using the old name won't recognize this
                     guest as already booked, and may book them again.
                 </div>
-                <div v-if="guest.already_booked" class="text-xs text-emerald-600 mt-1">
+                <div v-if="guest.already_booked" class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
                     Already booked previously.
                 </div>
-                <div v-if="guest.already_booked && guest.seat_count_mismatch" class="text-xs text-amber-600 mt-1">
+                <div v-if="guest.already_booked && guest.seat_count_mismatch" class="text-xs text-amber-600 dark:text-amber-400 mt-1">
                     This CSV now requests {{ guest.csv_requested_seats }} seat{{ guest.csv_requested_seats === 1 ? '' : 's' }} for them
                     (they currently have {{ guest.existing_seat_count }} booked) — add or remove seats on the map to match, if needed.
                 </div>
-                <div v-if="renamePending(guest)" class="text-xs text-blue-600 mt-1">
+                <div v-if="renamePending(guest)" class="text-xs text-blue-600 dark:text-blue-400 mt-1">
                     Their existing booking will be renamed to "{{ guest.guest_name.trim() }}" on confirm.
                 </div>
                 <div v-if="guest.skipped" class="text-xs text-muted-foreground mt-1">
                     Won't be booked this run — will be picked up on the next import upload.
                 </div>
-                <div v-else-if="isUnderQuota(guest) && guest.unresolved_reason" class="text-xs text-red-600 mt-1">{{ guest.unresolved_reason }}</div>
-                <div v-else-if="isUnderQuota(guest)" class="text-xs text-red-600 mt-1">
+                <div v-else-if="isUnderQuota(guest) && guest.unresolved_reason" class="text-xs text-red-600 dark:text-red-400 mt-1">{{ guest.unresolved_reason }}</div>
+                <div v-else-if="isUnderQuota(guest)" class="text-xs text-red-600 dark:text-red-400 mt-1">
                     Needs {{ (guest.requested_seats ?? 1) - guest.seat_ids.length }} more seat{{ (guest.requested_seats ?? 1) - guest.seat_ids.length === 1 ? '' : 's' }} picked.
                 </div>
-                <div v-else-if="isOverQuota(guest)" class="text-xs text-amber-600 mt-1">
+                <div v-else-if="isOverQuota(guest)" class="text-xs text-amber-600 dark:text-amber-400 mt-1">
                     {{ guest.seat_ids.length - (guest.requested_seats ?? 1) }} more than requested.
                 </div>
                 <div v-else class="text-xs text-muted-foreground mt-1">
