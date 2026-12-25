@@ -20,8 +20,8 @@ Feature: Single-event booking CSV
     And I manually book seat "Block A - Row 1 - 1" for "CSV Export Guest"
     Then I see "Successfully booked 1 seat for CSV Export Guest"
     When I export bookings
-    Then the downloaded CSV contains "Room,Event,Name,Guest Name,Comment,Block,Row,Seat,Picked Up,Booked At"
-    And the downloaded CSV contains "E2E Test Room,E2E CSV Export Event,N/A,CSV Export Guest,,Block A,Row 1,1,No,"
+    Then the downloaded CSV contains "Room,Event,User ID,Booking Code,Name,Guest Name,Comment,Block,Row,Seat,Picked Up At,Booked At"
+    And the downloaded CSV contains "E2E Test Room,E2E CSV Export Event,,,N/A,CSV Export Guest,,Block A,Row 1,1,,"
     And the downloaded CSV does not contain "Filler Booking"
 
   Scenario: Resolve and skip conflicting guests before confirming
