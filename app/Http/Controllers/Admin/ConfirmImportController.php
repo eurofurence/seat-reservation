@@ -26,10 +26,10 @@ class ConfirmImportController extends Controller
             // Enforced conditionally in the loop below instead of here - a skipped guest is
             // allowed to carry zero seats since they aren't being booked this run at all.
             'guests.*.seat_ids' => 'present|array',
-            'guests.*.seat_ids.*' => 'required|integer|exists:seats,id',
+            'guests.*.seat_ids.*' => 'required|integer', // existence is covered by the room check below
         ]);
 
-        $event = Event::with('room')->findOrFail($id);
+        $event = Event::findOrFail($id);
         $guests = $data['guests'];
 
         // Gate against booking fewer seats than the CSV requested for any guest. The

@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\Room;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -117,30 +119,25 @@ class EventAdminController extends Controller
             ->with('room:id,name,stage_x,stage_y')
             ->findOrFail($id);
 
-        [$room, $blocks, $stageBlocks, $bookedSeats] = $layout->load($event);
+        $room = $event->room;
+        ['seating' => $blocks, 'stage' => $stageBlocks, 'marker' => $markerBlocks] = $layout->blockGroups($room);
 
-        $markerBlocks = $room->markerBlocks()
-            ->select('id', 'room_id', 'name', 'type', 'position_x', 'position_y', 'rotation', 'colspan', 'rowspan', 'order')
-            ->get();
-
-        // Get seat to booking mapping for seat clicks
-        $seatBookingMap = Booking::where('event_id', $id)
-            ->pluck('id', 'seat_id')
-            ->toArray();
-
-        // Build bookings query with search
+        // Everything below filters this one query, except a text search, which also matches seats and users.
         $bookingsQuery = Booking::where('event_id', $id)
             ->select('id', 'event_id', 'user_id', 'created_by_name', 'seat_id', 'name', 'comment', 'picked_up_at', 'created_at', 'booking_code', 'type')
-            ->withSeatDetails()
-            ->with('user:id,name');
+            ->addSelect(['user_name' => User::select('name')->whereColumn('users.id', 'bookings.user_id')])
+            ->orderByDesc('id');
+        $allBookings = $bookingsQuery->clone()->get();
+        $seatBookingMap = $allBookings->pluck('id', 'seat_id')->all();
+        $bookedSeats = array_keys($seatBookingMap);
 
-        // Apply booking code filter if provided
-        if ($bookingCode = $request->get('bookingcode')) {
-            $bookingsQuery->where('booking_code', strtoupper($bookingCode));
-        }
-        // Apply search filter if provided (but not if booking code is set)
-        elseif (is_string($search = $request->get('search')) && $search !== '') {
-            $bookingsQuery->where(function ($query) use ($search) {
+        $bookingCode = $request->get('bookingcode');
+        $search = (string) $request->get('search');
+
+        if ($bookingCode) {
+            $matches = $allBookings->whereStrict('booking_code', strtoupper($bookingCode))->values();
+        } elseif ($search !== '') {
+            $matches = $bookingsQuery->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('comment', 'like', "%{$search}%")
                     ->orWhere('booking_code', 'like', "%{$search}%")
@@ -161,21 +158,22 @@ class EventAdminController extends Controller
                         $q->where('name', 'like', "%{$search}%");
                     });
                 }
-            });
+            })->get();
+        } else {
+            $matches = $allBookings;
         }
 
         // Handle booking highlight - find the page containing the specific booking
-        $currentPage = $request->get('page', 1);
+        $currentPage = max(1, $request->integer('page', 1));
         if ($bookingId = $request->get('booking_id')) {
-            $bookingPosition = $bookingsQuery->clone()
-                ->where('id', '>', $bookingId)
-                ->count();
-
-            $currentPage = intdiv($bookingPosition, 10) + 1;
+            $currentPage = intdiv($matches->where('id', '>', $bookingId)->count(), 10) + 1;
         }
 
-        // Load bookings with pagination
-        $bookings = $bookingsQuery->orderByDesc('id')->paginate(10, ['*'], 'page', $currentPage)->withQueryString();
+        $bookings = new LengthAwarePaginator($matches->forPage($currentPage, 10)->values(), $matches->count(), 10, $currentPage, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+        $layout->attachSeatLabels($bookings->getCollection(), $blocks);
 
         return Inertia::render('Admin/EventShow', [
             'event' => $event,

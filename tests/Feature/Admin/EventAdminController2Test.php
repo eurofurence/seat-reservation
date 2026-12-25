@@ -179,7 +179,7 @@ class EventAdminController2Test extends TestCase
 
         // Create some bookings
         Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat1->id]);
-        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat2->id]);
+        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat2->id, 'user_id' => $this->admin->id]);
 
         $response = $this->get(route('admin.events.show', $event->id));
 
@@ -192,9 +192,43 @@ class EventAdminController2Test extends TestCase
             ->has('stageBlocks')
             ->has('bookings')
             ->has('bookedSeats', 2) // Should show 2 booked seats
+            ->where('bookings.data.0.user_name', $this->admin->name)
+            ->where('bookings.data.1.user_name', null)
             ->where('title', $event->name)
             ->has('breadcrumbs', 2)
         );
+    }
+
+    #[Test]
+    public function event_show_pages_highlights_and_filters_bookings()
+    {
+        $this->actingAs($this->admin);
+        $event = Event::factory()->create(['room_id' => $this->room->id]);
+        $row = Row::factory()->create(['block_id' => Block::factory()->seating()->create(['room_id' => $this->room->id])->id]);
+        $bookings = Seat::factory()->count(12)->create(['row_id' => $row->id])
+            ->map(fn ($seat, $i) => Booking::factory()->create(['event_id' => $event->id, 'seat_id' => $seat->id, 'booking_code' => "C{$i}0"]));
+        $oldest = $bookings->first();
+
+        $this->get(route('admin.events.show', $event->id).'?page=2')
+            ->assertInertia(fn ($page) => $page
+                ->where('bookings.total', 12)
+                ->where('bookings.last_page', 2)
+                ->where('bookings.data.1.id', $oldest->id)
+                ->has('seatBookingMap', 12));
+
+        $this->get(route('admin.events.show', $event->id)."?booking_id={$oldest->id}")
+            ->assertInertia(fn ($page) => $page->where('bookings.current_page', 2));
+
+        // Strict match: a loose == would treat "1E1" and "010" as the same number.
+        Booking::factory()->create(['event_id' => $event->id, 'seat_id' => Seat::factory()->create(['row_id' => $row->id])->id, 'booking_code' => '1E1']);
+        $this->get(route('admin.events.show', $event->id).'?bookingcode=010')
+            ->assertInertia(fn ($page) => $page->where('bookings.total', 0));
+
+        $this->get(route('admin.events.show', $event->id).'?bookingcode=c10')
+            ->assertInertia(fn ($page) => $page
+                ->where('bookings.total', 1)
+                ->where('bookings.data.0.booking_code', 'C10')
+                ->has('seatBookingMap', 13));
     }
 
     #[Test]

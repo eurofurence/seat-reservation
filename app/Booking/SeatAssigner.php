@@ -12,22 +12,26 @@ use Illuminate\Support\Collection;
 
 class SeatAssigner
 {
+    public function __construct(private RoomLayoutLoader $layout = new RoomLayoutLoader) {}
+
     // ponytail: cached per room for one assignment pass, never invalidated - safe since
     // nothing mutates seats mid-pass.
-    /** @var array<int, Collection<int, Block>> */
-    private array $blocksCache = [];
+    /** @var array<int, array{seating: Collection, stage: Collection, marker: Collection}> */
+    private array $groupsCache = [];
 
-    /** @var array<int, Collection<int, Block>> */
-    private array $stageBlocksCache = [];
+    private function groupsFor(Room $room): array
+    {
+        return $this->groupsCache[$room->id] ??= $this->layout->blockGroups($room, fresh: true);
+    }
 
     private function blocksFor(Room $room): Collection
     {
-        return $this->blocksCache[$room->id] ??= $room->blocks()->with('rows.seats')->get();
+        return $this->groupsFor($room)['seating'];
     }
 
     private function stageBlocksFor(Room $room): Collection
     {
-        return $this->stageBlocksCache[$room->id] ??= $room->stageBlocks()->get()->filter(
+        return $this->groupsFor($room)['stage']->filter(
             fn (Block $stage) => $stage->position_x !== null && $stage->position_y !== null
         );
     }
@@ -35,17 +39,28 @@ class SeatAssigner
     /** All bookable seat ids, ordered by block, then row, then seat number. */
     public function orderedRoomSeatIds(Room $room): array
     {
-        return Seat::whereHas('row.block', fn ($q) => $q->seating()->where('room_id', $room->id))
-            ->with('row.block')
-            ->get()
-            ->sortBy([
-                ['row.block.order', 'asc'],
-                ['row.order', 'asc'],
-                ['number', 'asc'],
-            ])
+        return $this->blocksFor($room)
+            ->flatMap(fn (Block $block) => $block->rows)
+            ->flatMap(fn (Row $row) => $row->seats)
             ->pluck('id')
-            ->values()
             ->all();
+    }
+
+    /** Seat ids keyed by lowercased "block|row|label", the way a CSV names a seat. */
+    public function seatIdsByName(Room $room): array
+    {
+        $lookup = [];
+        foreach ($this->groupsFor($room) as $blocks) {
+            foreach ($blocks as $block) {
+                foreach ($block->rows as $row) {
+                    foreach ($row->seats as $seat) {
+                        $lookup[strtolower(trim($block->name)).'|'.strtolower(trim($row->name)).'|'.strtolower(trim($seat->label))] = $seat->id;
+                    }
+                }
+            }
+        }
+
+        return $lookup;
     }
 
     /**

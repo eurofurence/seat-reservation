@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Booking\RoomLayoutLoader;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,6 +23,12 @@ class Seat extends Model
     protected $casts = [
         'number' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => RoomLayoutLoader::invalidate());
+        static::deleted(fn () => RoomLayoutLoader::invalidate());
+    }
 
     public function row()
     {

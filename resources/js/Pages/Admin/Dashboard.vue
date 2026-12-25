@@ -184,7 +184,7 @@ usePoll(5000, {}, {
                     <span v-else class="text-xs text-muted-foreground">—</span>
                   </td>
                   <td class="p-2">
-                    <div class="text-sm">{{ booking.event?.name }}</div>
+                    <div class="text-sm">{{ booking.event_name }}</div>
                     <div class="text-xs text-muted-foreground">{{ getSeatInfo(booking) }}</div>
                   </td>
                   <td class="p-2">
