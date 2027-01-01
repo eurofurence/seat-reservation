@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1.13-php8.5-bookworm as base
+FROM dunglas/frankenphp:1.14-php8.5-bookworm as base
 WORKDIR /app
 
 ENV COMPOSER_MEMORY_LIMIT=-1
